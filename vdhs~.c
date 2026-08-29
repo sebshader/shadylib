@@ -148,7 +148,7 @@ static t_int *sigvdhs_perform_hs(t_int *w)
         // 4-point, 3rd-order Hermite (x-form)
         a1 = 0.5 * (c - a);
         #ifdef FP_FAST_FMAF
-        a2 =  fmaf(2., c, fmaf(0.5, d, fmaf(2.5, b, a)));
+        a2 =  fmaf(2., c, fmaf(-0.5, d, fmaf(-2.5, b, a)));
         a3 = fmaf(0.5, (d - a), 1.5 * (b - c));
         *out++ =  fmaf(fmaf(fmaf(a3, frac, a2), frac, a1), frac, b);
         #else
