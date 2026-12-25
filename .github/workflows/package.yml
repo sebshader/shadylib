@@ -201,7 +201,11 @@ jobs:
           else
             pd=$PD64
           fi
-          unzip -q "pd-zips/$pd.msw.zip"
-          mkdir pkg
-          unzip -q dist/*.dek -d pkg
-          sh scripts/loadtest.sh "$PWD/$pd/bin/pd.com" pkg/shadylib dll
+          # git bash here has no unzip
+          7z x -y -bso0 -bsp0 "pd-zips/$pd.msw.zip"
+          7z x -y -bso0 -bsp0 -opkg dist/*.dek
+          sh scripts/loadtest.sh "$PWD/$pd/bin/pd.com" pkg/shadylib dll \
+            2>&1 | tee test.log || {
+              tail -8 test.log | sed 's/^/::error::/'
+              exit 1
+            }
