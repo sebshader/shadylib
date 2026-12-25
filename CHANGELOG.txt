@@ -1,0 +1,186 @@
+shadylib changelog
+==================
+
+"!" marks a change that can break existing patches.
+
+
+3.0.0 (2026-12-25)
+------------------
+Added
+- array-redraw, array-rev, array-rot
+- frandom, frndmrange, percents
+- list-relim (opposite of list-delim), syphon
+- roller, sdbpole, tole
+- ripbob~, velvet~, totally-velvet~
+- "set" message for delreadc~ and vdhs~, to change delay line
+- synlets takes any number of inlets
+- any-speedlim in examples/deprecated
+- binaries for macOS (x86_64, arm64), Linux (amd64, arm64, armv7) and
+  Windows (64 and 32 bit)
+
+Changed
+! stream-quant no longer has the "cold" 2nd inlet
+! temposet no longer has the /3 and /4 outlets
+- downsample~ and iterate are now externals
+- *line~ abstractions are more robust
+- uses [relay] from zexy; no longer uses zexy's [nop] or iemlib's [for++]
+
+Removed
+! updel and upmet (use [delay] and [metro] with the "tempo" message)
+
+Fixed
+- wrong Hermite interpolation in vdhs~ and tabread4hs~ on builds that use
+  fused multiply-add, such as Apple Silicon (present since 1.0)
+- extra harmonic in bpbuzz~
+- phase of the band-limited oscillators
+- creation arguments of moop~
+- crash in noteson on note-off
+- absolute paths in makerpath on Windows
+- setting the period of highest~
+- smoother~ takes values sent from other loadbangs
+
+
+2.3.0 (2020-12-14)
+------------------
+Added
+- testar~
+- linear and no-interpolation modes for vdhs~
+- level argument for makerpath
+
+Changed
+- list-delim and synlets are now externals
+! synlets inlets were consolidated
+
+Fixed
+- macrodivide
+- right delimiter handling in list-delim
+
+
+2.2.0 (2020-09-15)
+------------------
+Added
+- array-map, array-seq, array-shuffle
+- noteson, perlinterp~, pitchshiftr~, siglinterp~
+- number input on rootinfo, to choose the canvas level
+- number output on ttempo
+- examples/colors-plugin.tcl (restored)
+
+Changed
+! realpass~ is now an external, with different creation arguments
+! the 2nd inlet of the band-limited pulse oscillators now sets pulse width
+  even when a 2nd argument is given
+! rcombf~ normalizes its input instead of its output
+- synlets is more robust
+- uses cup from ekext
+
+
+2.1.3 (2020-06-22)
+------------------
+Changed
+! xfade~ again crossfades between 2 outlets, as before 2.1
+- documentation improvements
+
+
+2.1.2 (2020-05-23)
+------------------
+Changed
+- builds with pd-lib-builder
+- uses the single-binary zexy and iemlib libraries
+- dsrand~ picks a random seed when none is given
+
+Removed
+- examples/colors-plugin.tcl
+
+Fixed
+- memory leaks and symbol name clashes
+
+
+2.1.1 (2019-09-26)
+------------------
+Fixed
+- neadsr~ started in the sustain stage
+
+
+2.1 (2019-09-19)
+----------------
+Added
+- blsasqri~, javid~, lag~, multatord~
+- dbpole, ftos, log2, microp
+- passif, saveroute
+- filename editing in the sndfread~/sndfwrite~ family
+
+Changed
+! pitchshift~ takes the maximum buffer size as a new first argument
+! band-limited oscillators reworked; the top harmonic of bpbuzz~ can no
+  longer be set
+! xfade~ crossfades between 2 inputs instead of 2 outlets
+- exponential ramps have less of a tail
+- neadsr~ sustain can reach 0 and 1
+- cosine interpolation in pitchnoise~
+- delays behave like the vanilla ones
+
+Removed
+! receiver
+
+Fixed
+- tcheb~ control bug
+- absolute paths in makerpath
+
+
+2.0 (2017-09-09)
+----------------
+Added
+- state saving: saver, stater, sstater, gsave, msgsave, txtsave
+- bangif, list-delim, tabload, updel, upmet
+- rpowline~, grainyback~
+- stream-fromtext, stream-totext
+- mode argument for cyclecount and macrodivide
+- "play" option for repeater~
+
+Changed
+! stream objects reworked
+! streamquant renamed to stream-quant
+- larger shared sine table for the oscillators
+- consistent volume for the band-limited oscillators
+- updated for Pd 0.48
+- lolotoa and several other abstractions moved to examples/
+
+Removed
+! astep~, bangb, customenv, globaltempr, globaltemps, karstrongo~,
+  oscphase~, signum~, sqrwine~, whitephase~
+! selected and urandom (moved to examples/deprecated)
+
+Fixed
+- voisim~, phasafor~
+- bpbuzz~ at frequency 0
+
+
+1.2 (2016-05-21)
+----------------
+Added
+- band-limited oscillators: blsaw~, blsqr~, blsqri~, bpbuzz~, sqrwine~
+- astep~, karstrongo~, pinb~, pitchnoise~, sampbufs~
+- list-const, lolotoa, mseq, tseq, prepender, valuer
+- "dump" message for lmap
+- index argument for tcheb~
+- window option for egrains~
+
+Changed
+! outlets of egrains~ and grainy~
+! sampbuf~ is mono
+- pitchshift~ plays forward by default
+
+
+1.1 (2015-05-10)
+----------------
+Added
+- makerpath
+
+Fixed
+- buffer overruns in moop~
+- name of sndfread~ in help files
+
+
+1.0 (2015-04-29)
+----------------
+First release.
