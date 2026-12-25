@@ -4,6 +4,15 @@ shadylib changelog
 "!" marks a change that can break existing patches.
 
 
+4.0.0 (unreleased)
+------------------
+The first version with LLM-assisted code.
+
+Changed
+- deken packages: sources are in a separate "Sources" package, and binary
+  packages hold only what "make install" installs
+
+
 3.0.0 (2026-12-25)
 ------------------
 Added
