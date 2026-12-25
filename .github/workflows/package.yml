@@ -1,0 +1,207 @@
+name: package
+
+# Builds and load-tests the Linux and Windows deken packages.
+# Runs only for releases: when a version tag is pushed, or by hand.
+# Nothing is uploaded to puredata.info; download the artifacts and run
+# "deken upload" by hand.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # deken v0.10.22
+  DEKEN_REF: 785862399822b6d12f4804cf7b12f5ed55ee10c4
+  # Pd 0.57-1 for Windows: headers for every target, pd.dll for linking
+  PD64: pd-0.57-1
+  PD64_SHA256: 940ab1119111ad8b4263d31e82765bd7f56770152c404fb68f41909d2de50af0
+  PD32: pd-0.57-1-i386
+  PD32_SHA256: 49937cec54ce6c6ec0734cc5ee033ed29eecde1ca856a702fbbc6cc0212dcffb
+
+jobs:
+  # the only job that contacts msp.ucsd.edu; the others share its artifact
+  fetch-pd:
+    name: fetch Pd
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: pd-zips
+          key: pd-${{ env.PD64_SHA256 }}-${{ env.PD32_SHA256 }}
+      - name: download
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir pd-zips
+          for pd in "$PD64" "$PD32"; do
+            curl -sSfL -o "pd-zips/$pd.msw.zip" \
+              "https://msp.ucsd.edu/Software/$pd.msw.zip"
+          done
+      - name: verify
+        run: |
+          cd pd-zips
+          sha256sum -c <<EOF
+          $PD64_SHA256  $PD64.msw.zip
+          $PD32_SHA256  $PD32.msw.zip
+          EOF
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pd-zips
+          path: pd-zips
+          retention-days: 7
+
+  build:
+    name: build ${{ matrix.name }}
+    needs: fetch-pd
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-amd64
+            triplet: x86_64-linux-gnu
+            packages: gcc libc6-dev
+            bits: 64
+          - name: linux-arm64
+            triplet: aarch64-linux-gnu
+            packages: crossbuild-essential-arm64
+            bits: 64
+          - name: linux-armv7
+            triplet: arm-linux-gnueabihf
+            packages: crossbuild-essential-armhf
+            bits: 32
+          - name: windows-amd64
+            triplet: x86_64-w64-mingw32
+            packages: gcc-mingw-w64-x86-64
+            bits: 64
+          - name: windows-i386
+            triplet: i686-w64-mingw32
+            packages: gcc-mingw-w64-i686
+            bits: 32
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pd-zips
+          path: ${{ runner.temp }}/pd-zips
+
+      - name: unpack Pd
+        run: |
+          if [ "${{ matrix.name }}" = windows-i386 ]; then
+            pd=$PD32
+          else
+            pd=$PD64
+          fi
+          unzip -q "$RUNNER_TEMP/pd-zips/$pd.msw.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/$pd" "$RUNNER_TEMP/pd"
+
+      # Debian bookworm, so that the binaries run on its glibc and newer
+      # (which includes Raspberry Pi OS bookworm)
+      - name: compile
+        run: |
+          docker run --rm -v "$PWD:/src" -v "$RUNNER_TEMP/pd:/pd:ro" \
+            -v "$RUNNER_TEMP/out:/out" debian:bookworm sh -ec '
+              apt-get update -qq
+              apt-get install -qq -y make ${{ matrix.packages }} > /dev/null
+              /src/scripts/build.sh /out PLATFORM=${{ matrix.triplet }} \
+                PDINCLUDEDIR=/pd/src PDBINDIR=/pd/bin
+            ' > build.log 2>&1 || {
+              cat build.log
+              grep -E 'error|Error' build.log | head -8 | sed 's/^/::error::/'
+              exit 1
+            }
+          cat build.log
+          rm build.log
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: package
+        run: |
+          pip install -q "git+https://github.com/pure-data/deken.git@$DEKEN_REF#subdirectory=developer"
+          version=$(sed -n 's/^#X text [0-9]* [0-9]* VERSION \(.*\);$/\1/p' shadylib-meta.pd)
+          mkdir dist
+          deken package --version "$version" --no-sign-gpg --output-dir dist \
+            --objects "$RUNNER_TEMP/out/shadylib/shadylib-objects.txt" \
+            "$RUNNER_TEMP/out/shadylib"
+          ls -l dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  test-linux:
+    name: load test ${{ matrix.name }}
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-amd64
+            docker: linux/amd64
+          - name: linux-arm64
+            docker: linux/arm64
+          - name: linux-armv7
+            docker: linux/arm/v7
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.name }}
+          path: dist
+      - uses: docker/setup-qemu-action@v4
+      - name: create every external in Pd
+        run: |
+          mkdir pkg
+          unzip -q dist/*.dek -d pkg
+          docker run --rm --platform ${{ matrix.docker }} -v "$PWD:/w" -w /w \
+            debian:bookworm sh -ec '
+              apt-get update -qq
+              apt-get install -qq -y puredata-core > /dev/null
+              sh scripts/loadtest.sh pd pkg/shadylib pd_linux
+            '
+
+  test-windows:
+    name: load test ${{ matrix.name }}
+    needs: [fetch-pd, build]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-amd64
+            bits: 64
+          - name: windows-i386
+            bits: 32
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.name }}
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: pd-zips
+          path: pd-zips
+      - name: create every external in Pd
+        shell: bash
+        run: |
+          if [ "${{ matrix.bits }}" = 32 ]; then
+            pd=$PD32
+          else
+            pd=$PD64
+          fi
+          unzip -q "pd-zips/$pd.msw.zip"
+          mkdir pkg
+          unzip -q dist/*.dek -d pkg
+          sh scripts/loadtest.sh "$PWD/$pd/bin/pd.com" pkg/shadylib dll
