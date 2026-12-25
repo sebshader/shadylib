@@ -1,6 +1,7 @@
 name: package
 
-# Builds and load-tests the Linux and Windows deken packages.
+# Builds and load-tests the Linux and Windows deken packages, and makes the
+# Sources package.
 # Runs only for releases: when a version tag is pushed, or by hand.
 # Nothing is uploaded to puredata.info; download the artifacts and run
 # "deken upload" by hand.
@@ -23,6 +24,26 @@ env:
   PD32_SHA256: 49937cec54ce6c6ec0734cc5ee033ed29eecde1ca856a702fbbc6cc0212dcffb
 
 jobs:
+  sources:
+    name: package sources
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: package
+        run: |
+          pip install -q "git+https://github.com/pure-data/deken.git@$DEKEN_REF#subdirectory=developer"
+          sh scripts/sources.sh "$RUNNER_TEMP/src"
+          sh scripts/package.sh "$RUNNER_TEMP/src/shadylib" dist
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sources
+          path: dist/*
+          if-no-files-found: error
+
   # the only job that contacts msp.ucsd.edu; the others share its artifact
   fetch-pd:
     name: fetch Pd
@@ -125,11 +146,7 @@ jobs:
       - name: package
         run: |
           pip install -q "git+https://github.com/pure-data/deken.git@$DEKEN_REF#subdirectory=developer"
-          version=$(sed -n 's/^#X text [0-9]* [0-9]* VERSION \(.*\);$/\1/p' shadylib-meta.pd)
-          mkdir dist
-          deken package --version "$version" --no-sign-gpg --output-dir dist \
-            --objects "$RUNNER_TEMP/out/shadylib/shadylib-objects.txt" \
-            "$RUNNER_TEMP/out/shadylib"
+          sh scripts/package.sh "$RUNNER_TEMP/out/shadylib" dist
           ls -l dist
 
       - uses: actions/upload-artifact@v7

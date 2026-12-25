@@ -6,6 +6,7 @@
 set -eu
 
 pd=$1
+root=$(cd "$(dirname "$0")/.." && pwd)
 lib=$(cd "$2" && pwd)
 ext=$3
 # on Windows (git bash) Pd needs a native path
@@ -23,8 +24,8 @@ for f in "$lib"/*."$ext"; do
     count=$((count + 1))
 done
 
-# one external per source file, apart from the shared library
-expected=$(($(ls "$lib"/*.c | wc -l) - 1))
+# one external per source file in the repository, apart from the shared library
+expected=$(($(ls "$root"/*.c | wc -l) - 1))
 if [ "$count" -ne "$expected" ]; then
     echo "::error::found $count .$ext externals, expected $expected"
     exit 1

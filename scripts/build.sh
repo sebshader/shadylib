@@ -1,6 +1,7 @@
 #!/bin/sh
-# Build shadylib and stage a deken-ready folder in OUTDIR/shadylib,
-# including the sources. Run from a clean checkout.
+# Build shadylib and "make install" it into OUTDIR/shadylib. That folder is
+# the content of a binary package; sources are packaged by sources.sh.
+# Rebuilds everything in the source folder.
 #
 # usage: scripts/build.sh OUTDIR [make arguments...]
 # e.g.   scripts/build.sh /tmp/mac PDINCLUDEDIR=../pure-data/src arch="x86_64 arm64"
@@ -13,10 +14,6 @@ out=$(cd "$1" && pwd)
 shift
 cd "$(dirname "$0")/.."
 
-make "$@" all
+# -B: never reuse objects left over from a build for another target
+make -B "$@" all
 make "$@" PDLIBDIR="$out" objectsdir="$out" install
-
-pkg="$out/shadylib"
-cp ./*.c shadylib.h Makefile "$pkg/"
-mkdir -p "$pkg/pd-lib-builder"
-cp pd-lib-builder/* "$pkg/pd-lib-builder/"
