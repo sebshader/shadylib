@@ -8,3 +8,4 @@
 commands.txt
 tags
 compile_commands.json
+dist/
