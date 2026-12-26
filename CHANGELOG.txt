@@ -78,8 +78,8 @@ Fixed
   past their end
 - moop~: "period 0" left it stuck; it now stops the loop, as "times 0" does.
   The "period" message is now in the help patch
-- moop~: "times" with a symbol as second argument did not start a stopped
-  loop from the beginning
+- moop~: after the last pass, "times" with a symbol as second argument read on
+  past the end of the loop instead of starting over
 - buzz~: NaN while the frequency and the harmonic limit were both 0, as with
   the right inlet unconnected
 - buzz~, bpbuzz~: a "phase" message just below 0 made them read past a table
