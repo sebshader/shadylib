@@ -30,18 +30,20 @@ typedef struct _synlets {
 
 static void output(t_synlets *x) {
     t_proxy *y;
-    x->x_donecount = 0;
+    /* reset every inlet before sending anything, so that a message fed back
+    from an outlet counts toward the new round */
+    x->x_count = 0;
+    x->x_done = !x->x_lim;
+    x->x_donecount = x->x_done;
     for(int i = x->x_ninstance - 1; i >= 0; i--)
     {
         y = x->x_proxies[i];
         y->x_count = 0;
         y->x_done = !y->x_lim;
         x->x_donecount += y->x_done;
-        outlet_float(y->f_out, 0.0);
     }
-    x->x_count = 0;
-    x->x_done = !x->x_lim;
-    x->x_donecount += x->x_done;
+    for(int i = x->x_ninstance - 1; i >= 0; i--)
+        outlet_float(x->x_proxies[i]->f_out, 0.0);
     outlet_float(x->f_out, 0.0);
     outlet_bang(x->b_out);
 }
