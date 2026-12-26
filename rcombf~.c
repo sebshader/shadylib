@@ -90,6 +90,8 @@ static t_int *rcombf_perform(t_int *w)
         #else
         c = f + delsamps*a;
         #endif
+        if (PD_BIGORSMALL(c)) /* or a NaN or denormal would keep going round */
+            c = 0;
         *wp++ = c;
         *out++ = c;
         if (wp == ep)
@@ -163,6 +165,8 @@ static t_int *nrcombf_perform(t_int *w)
         #else
         c = f + delsamps*feedback;
         #endif
+        if (PD_BIGORSMALL(c)) /* or a NaN or denormal would keep going round */
+            c = 0;
         *wp++ = c;
         *out++ = c;
         if (wp == ep)

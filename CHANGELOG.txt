@@ -69,6 +69,8 @@ Fixed
 - delreadc~, vdhs~: with several readers running before their delwritec~, one
   with a smaller block than another got too short a delay. Each now compensates
   for its own block.
+- rcombf~, realpass~: a NaN on the feedback inlet silenced them until
+  "clear", and decaying tails reached denormal numbers
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization

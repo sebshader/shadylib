@@ -89,6 +89,8 @@ static t_int *realpass_perform(t_int *w)
         #else
         c = f - delsamps*a;
         #endif
+        if (PD_BIGORSMALL(c)) /* or a NaN or denormal would keep going round */
+            c = 0;
         *wp++ = c;
         *out++ = c*a + delsamps;
         if (wp == ep)
