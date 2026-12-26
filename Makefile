@@ -59,6 +59,10 @@ include $(PDLIBBUILDER_DIR)/Makefile.pdlibbuilder
 # and so do we. The flag only works after -ffast-math, hence after the include.
 c.flags += -fno-finite-math-only
 
+# rebuild when the shared header changes. pd-lib-builder doesn't track headers.
+# This has to come after the include, or it would be the default target
+$(class.sources:.c=.o) $(shared.sources:.c=.o): shadylib.h
+
 install: install-examples
 
 install-examples: all
