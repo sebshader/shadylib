@@ -82,6 +82,7 @@ Fixed
   loop from the beginning
 - buzz~: NaN while the frequency and the harmonic limit were both 0, as with
   the right inlet unconnected
+- buzz~, bpbuzz~: a "phase" message just below 0 made them read past a table
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization

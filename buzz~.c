@@ -28,12 +28,14 @@ typedef struct _scalarbuzz {
 
 static void scalarbuzz_phase(t_scalarbuzz *x, t_float f) {
     f *= .5f;
-    x->phase = f - floorf(f);
+    f -= floorf(f);
+    x->phase = f < 1.f ? f : 0.f; /* a tiny negative f rounds up to 1 */
 }
 
 static void buzz_phase(t_buzz *x, t_float f) {
     f *= .5f;
-    x->phase = f - floorf(f);
+    f -= floorf(f);
+    x->phase = f < 1.f ? f : 0.f; /* a tiny negative f rounds up to 1 */
 }
 
 static void scalarbuzz_freq(t_scalarbuzz *x, t_float f) {
