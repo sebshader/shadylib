@@ -80,6 +80,8 @@ Fixed
   The "period" message is now in the help patch
 - moop~: "times" with a symbol as second argument did not start a stopped
   loop from the beginning
+- buzz~: NaN while the frequency and the harmonic limit were both 0, as with
+  the right inlet unconnected
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization

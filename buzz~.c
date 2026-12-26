@@ -126,7 +126,8 @@ static t_int *scalarbuzz_perform(t_int *w) {
             #endif
         }
         rat = g/freq - 1.0;
-        rat = shadylib_clamp(rat, 1.0, SHADYLIB_MAXHARM);
+        /* not shadylib_clamp: 0/0 (no limit at 0 Hz) must also give 1 */
+        rat = rat > 1.0 ? shadylib_min(rat, SHADYLIB_MAXHARM) : 1.0;
         n2 = rat;
         frat = rat - n2;
         n2 *= 2;
@@ -233,7 +234,8 @@ static t_int *buzz_perform(t_int *w) {
             #endif
         }
         rat = g/freq - 1.0;
-        rat = shadylib_clamp(rat, 1.0, SHADYLIB_MAXHARM);
+        /* not shadylib_clamp: 0/0 (no limit at 0 Hz) must also give 1 */
+        rat = rat > 1.0 ? shadylib_min(rat, SHADYLIB_MAXHARM) : 1.0;
         n2 = rat;
         frat = rat - n2;
         n2 *= 2;
