@@ -61,9 +61,11 @@ static t_int *sampphase_perform(t_int *w)
             *out1++ = tf.tf_d - SHADYLIB_UNITBIT32;
             tf.tf_d = dphase;
         }
+        tf.tf_i[SHADYLIB_HIOFFSET] = SHADYLIB_NORMHIPART;
     }
-    tf.tf_i[SHADYLIB_HIOFFSET] = SHADYLIB_NORMHIPART;
-       x->x_phase = tf.tf_d - SHADYLIB_UNITBIT32;
+    /* when holding, leave a wrap made by the last sample in the saved phase,
+    for the next block to see */
+    x->x_phase = tf.tf_d - SHADYLIB_UNITBIT32;
     return (w+6);
 }
 

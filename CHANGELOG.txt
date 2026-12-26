@@ -54,6 +54,8 @@ Fixed
 - near~, nead~, neadsr~: changing the release or decay curve to linear while
   releasing could leave the envelope stuck above zero. Such changes now apply
   at once.
+- sampphase~: missed a new frequency if the phase wrapped at the end of a
+  block, so at some frequencies (750 Hz at 48 kHz) it never read one again
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization
