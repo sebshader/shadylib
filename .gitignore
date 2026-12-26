@@ -9,3 +9,5 @@ commands.txt
 tags
 compile_commands.json
 dist/
+asan/
+__pycache__/

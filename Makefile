@@ -38,6 +38,10 @@ shared.sources = \
 # .. broke after pdlibbuilder 6.6.0
 cflags = -DVERSION='"$(lib.version)"' -Wno-implicit-fallthrough
 
+# set by check-asan
+cflags += $(SANITIZE)
+ldflags += $(SANITIZE)
+
 DATE_FMT = %Y/%m/%d at %H:%M:%S UTC
 ifdef SOURCE_DATE_EPOCH
     BUILD_DATE ?= $(shell date -u -d "@$(SOURCE_DATE_EPOCH)" "+$(DATE_FMT)" 2>/dev/null || date -u -r "$(SOURCE_DATE_EPOCH)" "+$(DATE_FMT)" 2>/dev/null || date -u "+$(DATE_FMT)")
@@ -63,3 +67,37 @@ install-examples: all
 		"$(installpath)/examples/deprecated"
 	$(INSTALL_DATA) $(wildcard examples/*.tcl examples/*.pd examples/*.pd_lua) \
 		$(installpath)/examples
+
+# "make check" runs the tests in tests/ against the externals built here.
+#   TESTS="moop~ synlets"   only the tests for these objects
+#   PD=/path/to/pd          the Pd to test with
+PYTHON ?= python3
+
+# Without PD: the Pd in PDDIR, or else in the default install location known to
+# pd-lib-builder. It knows none for Linux, where tests/run.py looks for it
+ifdef PDDIR
+  pd.default = $(PDDIR)/bin/pd
+else ifeq ($(system), Darwin)
+  pd.default = $(patsubst %/src,%/bin/pd,$(pdincludepath))
+endif
+ifeq ($(system), Windows)
+  pd.default = $(PDBINDIR)/pd.com
+endif
+PD ?= $(pd.default)
+run.tests = $(PYTHON) tests/run.py $(if $(PD),--pd "$(PD)")
+
+.PHONY: check check-asan
+check: all
+	$(run.tests) $(TESTS)
+
+# the same with AddressSanitizer, which some tests need to see their bug. It
+# builds a copy, leaving the normal build alone. PD has to be a Pd that was
+# built with -fsanitize=address too
+check-asan:
+	@test "$(origin PD)" != file || { echo "check-asan needs PD=/path/to/a/pd\
+	 built with -fsanitize=address"; exit 1; }
+	rm -rf asan
+	mkdir asan
+	cp -R Makefile pd-lib-builder $(wildcard *.c *.h *-meta.pd) asan
+	$(MAKE) -C asan SANITIZE="-fsanitize=address -g"
+	$(run.tests) --lib asan $(TESTS)
