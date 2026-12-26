@@ -13,10 +13,10 @@ typedef struct _vosim {
     double x_inphase;
     float x_outfreq;
     float x_infreq;
-    float x_res;
     float duty; /* duty cycle */
     float decay; /* decay coefficient */
     float curdec; /* current decay coefficient */
+    float amp; /* of the current pulse: curdec, faded if it barely fits */
     int trans; /* we are transitioning phase */
     float x_conv; /* val to multiply freq by */
 } t_vosim;
@@ -32,12 +32,12 @@ static t_int *vosim_perform(t_int *w) {
     float decay = x->decay;
     float duty = x->duty;
     float curdec = x->curdec;
+    float amp = x->amp;
     float conv = x->x_conv;
     double inphase = x->x_inphase;
-    double outphase = x->x_outphase, routphase;
+    double outphase = x->x_outphase, since, start, room;
     float infreq = x->x_infreq;
     float outfreq = x->x_outfreq;
-    float res = x->x_res;
     /* half of each inner phase, and its amplitude */
     float phases[VOSIM_CHUNK], amps[VOSIM_CHUNK];
     int done, i;
@@ -46,36 +46,36 @@ static t_int *vosim_perform(t_int *w) {
         int k = shadylib_min(n - done, VOSIM_CHUNK);
         for(i = 0; i < k; i++) {
             if(outphase >= 1.) {
-                curdec = 1;
+                curdec = amp = 1;
                 caster = outphase;
                 outphase = outphase - caster;
-                res = outphase;
-                inphase = 0.0;
+                /* how many samples ago the period really started */
+                since = outfreq > 0.f ? shadylib_min(outphase/outfreq, 1.) : 0.;
                 /* limit to Nyquist, so that the phases can always be wrapped */
                 outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
                 infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
+                /* the first pulse is that far along already */
+                inphase = since * infreq;
             } else if (inphase >= 1.) {
-                outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
-                infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
                 caster = inphase;
                 inphase = inphase - caster;
-                /* routphase is now the limit */
+                /* where in the period this pulse really started */
+                start = outphase - inphase * outfreq/infreq;
+                outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
+                infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
                 phsinc = outfreq/infreq;
-                routphase = shadylib_min(1.f - phsinc, duty);
-                routphase = routphase - outphase - res;
-                if(routphase < 0.0) {
-                    curdec = 0.f;
-                } else {
-                    curdec *= shadylib_clamp(decay, -1.f, 1.f);
-                    /* a little fading */
-                    curdec *= shadylib_min(routphase/phsinc, 1.f);
-                }
-             } else if (outfreq == 0.f || curdec == 0.f || outfreq == infreq) {
+                /* room left before the latest start that fits */
+                room = shadylib_min(1.f - phsinc, duty) - start;
+                curdec *= shadylib_clamp(decay, -1.f, 1.f);
+                if(PD_BIGORSMALL(curdec)) curdec = 0.f;
+                /* a little fading of a pulse that barely fits */
+                amp = room < 0. ? 0.f : curdec * shadylib_min(room/phsinc, 1.);
+            } else if (outfreq == 0.f || amp == 0.f || outfreq == infreq) {
                 outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
                 infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
             }
             phases[i] = 0.5*inphase;
-            amps[i] = curdec;
+            amps[i] = amp;
             outphase += outfreq;
             inphase += infreq;
             in++;
@@ -88,8 +88,8 @@ static t_int *vosim_perform(t_int *w) {
             out[done + i] = s*s*amps[i];
         }
     }
-    x->x_res = res;
     x->curdec = curdec;
+    x->amp = amp;
     x->x_inphase = inphase;
     x->x_outphase = outphase;
     x->x_infreq = infreq;
@@ -115,9 +115,9 @@ static void vosim_reset(t_vosim *x)
     x->x_outphase = 0.0;
     x->x_inphase = 0.0;
     x->curdec = 1.0;
+    x->amp = 1.0;
     x->x_infreq = 0;
     x->x_outfreq = 0;
-    x->x_res = 0;
 }
 
 /* args: frequency, center freq., duty cycle, decay */

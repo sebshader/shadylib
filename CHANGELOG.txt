@@ -47,6 +47,10 @@ Changed
 ! voisim~: frequency and center frequency are limited to half the sample rate
 
 Fixed
+- voisim~: sub-pulses no longer jitter by up to a sample from one period to
+  the next, which was heard as noise and, at high center frequencies, as the
+  last pulse flickering on and off. A pulse faded for lack of room no longer
+  quietens the ones after it
 - list-delim, list-relim: Pd froze on a symbol if there was no delimiter
 - list-delim: read past the end of an empty symbol
 - dispatchOSC: find unpackOSC and pipelist in the osc library, where mrpeach
