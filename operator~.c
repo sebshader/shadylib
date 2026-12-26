@@ -1,4 +1,5 @@
 #include "shadylib.h"
+#include <math.h>
 
 static t_class *operator_class;
 
@@ -12,6 +13,21 @@ typedef struct _operator {
     double x_phase;
     float x_conv;
 } t_operator;
+
+/* the table index is only right for phases within 64 cycles either side of zero,
+so wrap the phase at least this often */
+#define OPERATOR_CHUNK 64
+
+/* wrap a phase, in table entries, to one cycle */
+static inline double operator_wrap(double dphase) {
+    union shadylib_tabfudge tf;
+    int normhipart;
+    tf.tf_d = SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE;
+    normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
+    tf.tf_d = dphase + (SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE - SHADYLIB_UNITBIT32);
+    tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
+    return tf.tf_d - SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE;
+}
 
 static t_int *op_perf0(t_int *w) {
     t_operator *x = (t_operator *)(w[1]);
@@ -32,22 +48,29 @@ static t_int *op_perf0(t_int *w) {
         addr = shadylib_sintbl + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
         tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
         frac = tf.tf_d - SHADYLIB_UNITBIT32;
-    while (--n)
+    --n;
+    while (n > 0)
     {
-        tf.tf_d = dphase;
-            f1 = addr[0];
-        dphase += *in++ * conv;
-            f2 = addr[1];
-        addr = shadylib_sintbl + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
-        tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-            #ifdef FP_FAST_FMAF
-            f1 = fmaf(frac, f2 - f1, f1);
-            *out++ = fmaf(f1, (*mul++), (*add++));
-            #else
-            f1 = f1 + frac * (f2 - f1);
-            *out++ = f1*(*mul++) + (*add++);
-            #endif
-        frac = tf.tf_d - SHADYLIB_UNITBIT32;
+        int k = n < OPERATOR_CHUNK ? n : OPERATOR_CHUNK;
+        n -= k;
+        while (k--)
+        {
+            tf.tf_d = dphase;
+                f1 = addr[0];
+            dphase += *in++ * conv;
+                f2 = addr[1];
+            addr = shadylib_sintbl + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
+            tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
+                #ifdef FP_FAST_FMAF
+                f1 = fmaf(frac, f2 - f1, f1);
+                *out++ = fmaf(f1, (*mul++), (*add++));
+                #else
+                f1 = f1 + frac * (f2 - f1);
+                *out++ = f1*(*mul++) + (*add++);
+                #endif
+            frac = tf.tf_d - SHADYLIB_UNITBIT32;
+        }
+        dphase = operator_wrap(dphase) + SHADYLIB_UNITBIT32;
     }
             f1 = addr[0];
             f2 = addr[1];
@@ -60,11 +83,7 @@ static t_int *op_perf0(t_int *w) {
             *out++ = f1*(*mul++) + (*add++);
             #endif
 
-    tf.tf_d = SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE;
-    normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
-    tf.tf_d = dphase + (SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE - SHADYLIB_UNITBIT32);
-    tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    x->x_phase = tf.tf_d - SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE;
+    x->x_phase = operator_wrap(dphase);
     return (w+5);
 }
 
@@ -87,22 +106,29 @@ static t_int *op_perf1(t_int *w) {
         addr = shadylib_sintbl + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
         tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
         frac = tf.tf_d - SHADYLIB_UNITBIT32;
-    while (--n)
+    --n;
+    while (n > 0)
     {
-        tf.tf_d = dphase;
-            f1 = addr[0];
-        dphase += *in++ * conv;
-            f2 = addr[1];
-        addr = shadylib_sintbl + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
-        tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-            #ifdef FP_FAST_FMAF
-            f1 = fmaf(frac, f2 - f1, f1);
-            *out++ = fmaf(f1, (*mul++), add);
-            #else
-            f1 = f1 + frac * (f2 - f1);
-            *out++ = f1*(*mul++) + add;
-            #endif
-        frac = tf.tf_d - SHADYLIB_UNITBIT32;
+        int k = n < OPERATOR_CHUNK ? n : OPERATOR_CHUNK;
+        n -= k;
+        while (k--)
+        {
+            tf.tf_d = dphase;
+                f1 = addr[0];
+            dphase += *in++ * conv;
+                f2 = addr[1];
+            addr = shadylib_sintbl + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
+            tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
+                #ifdef FP_FAST_FMAF
+                f1 = fmaf(frac, f2 - f1, f1);
+                *out++ = fmaf(f1, (*mul++), add);
+                #else
+                f1 = f1 + frac * (f2 - f1);
+                *out++ = f1*(*mul++) + add;
+                #endif
+            frac = tf.tf_d - SHADYLIB_UNITBIT32;
+        }
+        dphase = operator_wrap(dphase) + SHADYLIB_UNITBIT32;
     }
             f1 = addr[0];
             f2 = addr[1];
@@ -114,11 +140,7 @@ static t_int *op_perf1(t_int *w) {
             *out++ = f1*(*mul++) + add;
             #endif
 
-    tf.tf_d = SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE;
-    normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
-    tf.tf_d = dphase + (SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE - SHADYLIB_UNITBIT32);
-    tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    x->x_phase = tf.tf_d - SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE;
+    x->x_phase = operator_wrap(dphase);
     return (w+5);
 }
 
@@ -141,22 +163,29 @@ static t_int *op_perf2(t_int *w) {
         addr = shadylib_sintbl + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
         tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
         frac = tf.tf_d - SHADYLIB_UNITBIT32;
-    while (--n)
+    --n;
+    while (n > 0)
     {
-        tf.tf_d = dphase;
-            f1 = addr[0];
-        dphase += *in++ * conv;
-            f2 = addr[1];
-        addr = shadylib_sintbl + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
-        tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-            #ifdef FP_FAST_FMAF
-            f1 = fmaf(frac, f2 - f1, f1);
-            *out++ = fmaf(f1, mul, add);
-            #else
-            f1 = f1 + frac * (f2 - f1);
-            *out++ = f1*(mul) + add;
-            #endif
-        frac = tf.tf_d - SHADYLIB_UNITBIT32;
+        int k = n < OPERATOR_CHUNK ? n : OPERATOR_CHUNK;
+        n -= k;
+        while (k--)
+        {
+            tf.tf_d = dphase;
+                f1 = addr[0];
+            dphase += *in++ * conv;
+                f2 = addr[1];
+            addr = shadylib_sintbl + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
+            tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
+                #ifdef FP_FAST_FMAF
+                f1 = fmaf(frac, f2 - f1, f1);
+                *out++ = fmaf(f1, mul, add);
+                #else
+                f1 = f1 + frac * (f2 - f1);
+                *out++ = f1*(mul) + add;
+                #endif
+            frac = tf.tf_d - SHADYLIB_UNITBIT32;
+        }
+        dphase = operator_wrap(dphase) + SHADYLIB_UNITBIT32;
     }
             f1 = addr[0];
             f2 = addr[1];
@@ -168,11 +197,7 @@ static t_int *op_perf2(t_int *w) {
             *out++ = f1*(mul) + add;
             #endif
 
-    tf.tf_d = SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE;
-    normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
-    tf.tf_d = dphase + (SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE - SHADYLIB_UNITBIT32);
-    tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    x->x_phase = tf.tf_d - SHADYLIB_UNITBIT32 * SHADYLIB_BUZZSIZE;
+    x->x_phase = operator_wrap(dphase);
     return (w+5);
 }
 
@@ -197,7 +222,8 @@ static void operator_dsp(t_operator *x, t_signal **sp) {
 
 static void operator_ft1(t_operator *x, t_float f)
 {
-    x->x_phase = SHADYLIB_BUZZSIZE * (f + 0.25f);
+    f += 0.25f;
+    x->x_phase = SHADYLIB_BUZZSIZE * (f - floorf(f));
 }
 
 static void *operator_new(t_symbol* SHADYLIB_UNUSED(s), int argc, t_atom *argv) {

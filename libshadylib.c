@@ -239,6 +239,17 @@ INTERN void shadylib_checkalign(void) {
     else aligned = 1;
 }
 
+/* a phase input in cycles, as a phase in table entries plus UNITBIT32. The
+input is wrapped first: scaled as it is, the table index would only be right
+within 64 cycles either side of zero */
+static inline double opd_phase(t_sample in, int normhipart) {
+    union shadylib_tabfudge tf;
+    tf.tf_d = (double)in + SHADYLIB_UNITBIT32;
+    tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
+    return (tf.tf_d - SHADYLIB_UNITBIT32) * SHADYLIB_BUZZSIZE
+        + SHADYLIB_UNITBIT32;
+}
+
 INTERN t_int *shadylib_opd_perf0(t_int *w) {
     t_shadylib_oscctl *x = (t_shadylib_oscctl *)(w[1]);
     t_sample *in = (t_sample *)(w[2]);
@@ -256,13 +267,13 @@ INTERN t_int *shadylib_opd_perf0(t_int *w) {
     normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
 
 
-        dphase = (double)(*in++ * (float)(SHADYLIB_BUZZSIZE)) + SHADYLIB_UNITBIT32;
+        dphase = opd_phase(*in++, normhipart);
         tf.tf_d = dphase;
         addr = tab + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
         tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
     while (--n)
     {
-        dphase = (double)(*in++ * (float)(SHADYLIB_BUZZSIZE)) + SHADYLIB_UNITBIT32;
+        dphase = opd_phase(*in++, normhipart);
             frac = tf.tf_d - SHADYLIB_UNITBIT32;
         tf.tf_d = dphase;
             f1 = addr[0];
@@ -297,13 +308,13 @@ INTERN t_int *shadylib_opd_perf1(t_int *w) {
     normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
 
 
-        dphase = (double)(*in++ * (float)(SHADYLIB_BUZZSIZE)) + SHADYLIB_UNITBIT32;
+        dphase = opd_phase(*in++, normhipart);
         tf.tf_d = dphase;
         addr = tab + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
         tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
     while (--n)
     {
-        dphase = (double)(*in++ * (float)(SHADYLIB_BUZZSIZE)) + SHADYLIB_UNITBIT32;
+        dphase = opd_phase(*in++, normhipart);
             frac = tf.tf_d - SHADYLIB_UNITBIT32;
         tf.tf_d = dphase;
             f1 = addr[0];
@@ -338,13 +349,13 @@ INTERN t_int *shadylib_opd_perf2(t_int *w) {
     normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
 
 
-        dphase = (double)(*in++ * (float)(SHADYLIB_BUZZSIZE)) + SHADYLIB_UNITBIT32;
+        dphase = opd_phase(*in++, normhipart);
         tf.tf_d = dphase;
         addr = tab + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
         tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
     while (--n)
     {
-        dphase = (double)(*in++ * (float)(SHADYLIB_BUZZSIZE)) + SHADYLIB_UNITBIT32;
+        dphase = opd_phase(*in++, normhipart);
             frac = tf.tf_d - SHADYLIB_UNITBIT32;
         tf.tf_d = dphase;
             f1 = addr[0];

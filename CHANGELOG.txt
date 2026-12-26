@@ -56,6 +56,10 @@ Fixed
   at once.
 - sampphase~: missed a new frequency if the phase wrapped at the end of a
   block, so at some frequencies (750 Hz at 48 kHz) it never read one again
+- operator~: the wrong pitch in large blocks, above about 64 cycles per block
+  (750 Hz at block 4096), and after a large "phase" value
+- operatord~, multatord~: the wrong phase for cosine with a phase input beyond
+  64 cycles
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization
