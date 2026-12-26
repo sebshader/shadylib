@@ -37,7 +37,7 @@ static void nead_float(t_nead *x, t_floatarg f) {
     if(f == 0.f) {
         if(x->x_ctl.c_target) {
             x->x_ctl.c_target = 0;
-            x->x_ctl.c_linr = x->x_ctl.c_state*x->x_ctl.c_decay.base;
+            x->x_ctl.c_linr = x->x_ctl.c_state;
         }
     } else {
         x->x_ctl.c_target = 1;
@@ -140,7 +140,7 @@ t_int *nead_perform(t_int *w)
             if(state >= 1.f) {
                 state = 1.f;
                 target = 0;
-                ctl->c_linr = ctl->c_decay.base;
+                ctl->c_linr = 1;
                 break;
             }
         }
@@ -150,7 +150,7 @@ t_int *nead_perform(t_int *w)
         if(state == 0.f) while(n--) *out++ = 0.f;
         else {
             stage = ctl->c_decay;
-            stage.base = ctl->c_linr;
+            stage.base = ctl->c_decay.base * ctl->c_linr;
             while(n--){
                 *out++ = state;
                 #ifdef FP_FAST_FMA

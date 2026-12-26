@@ -51,6 +51,9 @@ Fixed
   and delreadc~ also in upsampled subpatches. Blocks larger than 64 no longer
   shorten the longest delay.
 - vdhs~: the longest delay was one sample short of the line length
+- near~, nead~, neadsr~: changing the release or decay curve to linear while
+  releasing could leave the envelope stuck above zero. Such changes now apply
+  at once.
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization

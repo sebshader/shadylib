@@ -28,8 +28,7 @@
 #X floatatom 581 287 5 0 0 0 - - -;
 #X obj 657 388 vdhs~ lindsay 2;
 #X text 625 282 2nd inlet/2nd argument: interpolation type: 0 - hermite
-spline 1 - linear 2 - none only updated when dsp is started for the
-object;
+spline 1 - linear 2 - none;
 #X msg 50 390 set lindsay;
 #X obj 59 332 tgl 15 0 empty empty swap_channels 17 7 0 10 -262144
 -1 -1 0 1;
