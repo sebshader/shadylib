@@ -22,6 +22,10 @@ static void list_relim_list(t_list_relim *x, t_symbol* s,
     int argc, t_atom *argv)
 {
     t_symbol *c = x->x_s;
+    if (!*c->s_name) { /* an empty delimiter adds nothing */
+        outlet_list(x->x_obj.ob_outlet, s, argc, argv);
+        return;
+    }
     size_t strlength = strlen(c->s_name);
     size_t strdiff = (MAXPDSTRING - 1) - strlength;
     char namebuf[MAXPDSTRING];
@@ -33,8 +37,6 @@ static void list_relim_list(t_list_relim *x, t_symbol* s,
         if(outv[i].a_type == A_SYMBOL) {
             const char *against = atom_getsymbol(outv+i)->s_name;
             size_t alength = strlen(against);
-            /* an empty delimiter adds nothing */
-            if (!strlength) goto cont;
             for(size_t k = 0; k < alength; k += strlength)
                 if (strncmp(c->s_name, against + k, strlength) != 0) goto cont;
             strncpy(namebuf+strlength, against, strdiff);
@@ -50,6 +52,10 @@ static void list_relim_anything(t_list_relim *x, t_symbol *s,
     int argc, t_atom *argv)
 {
     t_symbol *c = x->x_s, *outsym = s;
+    if (!*c->s_name) {
+        outlet_anything(x->x_obj.ob_outlet, s, argc, argv);
+        return;
+    }
     size_t strlength = strlen(c->s_name), alength;
     size_t strdiff = (MAXPDSTRING - 1) - strlength;
     const char *against;
@@ -62,7 +68,6 @@ static void list_relim_anything(t_list_relim *x, t_symbol *s,
         if(outv[i].a_type == A_SYMBOL) {
             against = atom_getsymbol(outv+i)->s_name;
             alength = strlen(against);
-            if (!strlength) goto cont;
             for(size_t k = 0; k < alength; k += strlength)
                 if (strncmp(c->s_name, against + k, strlength) != 0)
                     goto cont;
@@ -73,7 +78,6 @@ static void list_relim_anything(t_list_relim *x, t_symbol *s,
     }
     against = s->s_name;
     alength = strlen(against);
-    if (!strlength) goto send;
     for(size_t k = 0; k < alength; k += strlength)
         if (strncmp(c->s_name, against + k, strlength) != 0)
             goto send;
