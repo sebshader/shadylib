@@ -57,13 +57,13 @@ static t_int *nrcombf_perform(t_int *w)
         t_sample delsamps = x->x_sr * (*time++), frac;
 
         t_sample a, b, c, d, cminusb;
-        if (!(delsamps >= 1.f))    /* too small or NAN */
-            delsamps = 1.f;
+        if (!(delsamps >= 2.f))    /* too small or NAN */
+            delsamps = 2.f;
         if (delsamps > limit)           /* too big */
             delsamps = limit;
         idelsamps = delsamps;
         frac = delsamps - (t_sample)idelsamps;
-        bp = wp - idelsamps;
+        bp = wp - idelsamps + 1; /* wp[0] is not written yet */
         if (bp < vp + 4) bp += nsamps;
         d = bp[-3];
         c = bp[-2];
@@ -130,13 +130,13 @@ static t_int *nnrcombf_perform(t_int *w)
         t_sample delsamps = x->x_sr * (*time++), frac;
 
         t_sample a, b, c, d, cminusb;
-        if (!(delsamps >= 1.f))    /* too small or NAN */
-            delsamps = 1.f;
+        if (!(delsamps >= 2.f))    /* too small or NAN */
+            delsamps = 2.f;
         if (delsamps > limit)           /* too big */
             delsamps = limit;
         idelsamps = delsamps;
         frac = delsamps - (t_sample)idelsamps;
-        bp = wp - idelsamps;
+        bp = wp - idelsamps + 1; /* wp[0] is not written yet */
         if (bp < vp + 4) bp += nsamps;
         d = bp[-3];
         c = bp[-2];

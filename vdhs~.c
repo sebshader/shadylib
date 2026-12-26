@@ -67,7 +67,7 @@ static t_int *sigvdhs_perform_no(t_int *w)
 
         if (idelsamps < 1) idelsamps = 1;
         if (idelsamps > limit) idelsamps = limit;
-        idelsamps += n;
+        idelsamps += n + 1; /* n samples of this block remain */
         bp = wp - idelsamps;
         if (bp < vp + 1) bp += nsamps;
         *out++ = *bp;
@@ -102,8 +102,8 @@ static t_int *sigvdhs_perform_lin(t_int *w)
         frac = delsamps - (t_sample)idelsamps;
         bp = wp - idelsamps;
         if (bp < vp + 2) bp += nsamps;
-        b = bp[-1];
-        a = bp[0];
+        b = bp[-2];
+        a = bp[-1];
         #ifdef FP_FAST_FMAF
         *out++ =  fmaf(b - a, frac, a);
         #else

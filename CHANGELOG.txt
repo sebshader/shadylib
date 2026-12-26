@@ -13,6 +13,11 @@ Changed
   packages hold only what "make install" installs
 - fmod~: a divisor of 0 from the right inlet counts as 1, as the creation
   argument does, instead of giving NaN
+! rcombf~, nrcombf~, realpass~: delay by the time given, not one sample more;
+  the shortest delay is still 2 samples
+! vdhs~: linear and non-interpolating modes delay by the time given, as
+  hermite mode does, not one sample less
+! operator~: starts as a cosine, like osc~, not as a sine
 
 Fixed
 - list-delim, list-relim: Pd froze on a symbol if there was no delimiter
