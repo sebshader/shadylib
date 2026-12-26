@@ -354,6 +354,9 @@ INTERN t_int *shadylib_opd_perf2(t_int *w) {
     return (w+5);
 }
 
+/* The waveforms below take the phase modulo 2^32. Convert through int64_t to
+do that: converting an out-of-range float straight to uint32_t is undefined,
+and ARM clips it instead of wrapping. */
 INTERN t_int *shadylib_recd_perf0(t_int *w) {
     t_shadylib_oscctl *x = (t_shadylib_oscctl *)(w[1]);
     t_sample *in = (t_sample *)(w[2]);
@@ -366,7 +369,7 @@ INTERN t_int *shadylib_recd_perf0(t_int *w) {
     inter.tf_d = 1.0;
     while (n--)
     {
-        casto = (uint32_t)(*in++ * (t_sample)4294967295);
+        casto = (uint32_t)(int64_t)(*in++ * (t_sample)4294967295);
         /* set the sign bit of double 1.0 */
         inter.tf_i[SHADYLIB_HIOFFSET] = 1072693248 | (casto & 2147483648); /* bit 31 */
         *out++ = inter.tf_d*(*mul++) + (*add++);
@@ -386,7 +389,7 @@ INTERN t_int *shadylib_recd_perf1(t_int *w) {
     inter.tf_d = 1.0;
     while (n--)
     {
-        casto = (uint32_t)(*in++ * (t_sample)4294967295);
+        casto = (uint32_t)(int64_t)(*in++ * (t_sample)4294967295);
         inter.tf_i[SHADYLIB_HIOFFSET] = 1072693248 | (casto & 2147483648); /* bit 31 */
         *out++ = inter.tf_d*(*mul++) + add;
     }
@@ -405,7 +408,7 @@ INTERN t_int *shadylib_recd_perf2(t_int *w) {
     inter.tf_d = 1.0;
     while (n--)
     {
-        casto = (uint32_t)(*in++ * (t_sample)4294967295);
+        casto = (uint32_t)(int64_t)(*in++ * (t_sample)4294967295);
         inter.tf_i[SHADYLIB_HIOFFSET] = 1072693248 | (casto & 2147483648); /* bit 31 */
         *out++ = inter.tf_d*mul + add;
     }
@@ -423,7 +426,7 @@ INTERN t_int *shadylib_trid_perf0(t_int *w) {
     uint32_t casto;
     while (n--)
     {
-        casto = (uint32_t)(*in++ * 4294967296);
+        casto = (uint32_t)(int64_t)(*in++ * 4294967296);
         if(casto & 2147483648) /* bit 31 */
             casto = ~casto;
         inter = (t_sample)casto/1073741823.5 - 1.f;
@@ -447,7 +450,7 @@ INTERN t_int *shadylib_trid_perf1(t_int *w) {
     uint32_t casto;
     while (n--)
     {
-        casto = (uint32_t)(*in++ * 4294967296);
+        casto = (uint32_t)(int64_t)(*in++ * 4294967296);
         if(casto & 2147483648) /* bit 31 */
             casto = ~casto;
         inter = (t_sample)casto/1073741823.5 - 1.f;
@@ -471,7 +474,7 @@ INTERN t_int *shadylib_trid_perf2(t_int *w) {
     uint32_t casto;
     while (n--)
     {
-        casto = (uint32_t)(*in++ * 4294967296);
+        casto = (uint32_t)(int64_t)(*in++ * 4294967296);
         if(casto & 2147483648) /* bit 31 */
             casto = ~casto;
         inter = (t_sample)casto/1073741823.5 - 1.f;

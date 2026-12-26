@@ -26,6 +26,8 @@ Fixed
   delwritec~ did not exist
 - rover~: allocated too little memory on 32-bit systems
 - sampphase~: did not compile as C23
+- rectoratord~, triangulatord~, multatord~: on ARM (e.g. Apple Silicon), a
+  phase outside 0-1 was clipped instead of wrapped
 
 
 3.0.0 (2026-12-25)
