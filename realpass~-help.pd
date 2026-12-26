@@ -8,7 +8,7 @@
 #X obj 188 272 *~ 0.5;
 #X obj 87 294 *~ 0.5;
 #X text 184 364 arguments: delay time \, coefficient \, size of buffer
-in ms (100 by default);
+in ms (1000 by default);
 #X text 193 408 note: arguments changed after shodylib version 2.1.3
 ;
 #X obj 241 145 ./smoother~;

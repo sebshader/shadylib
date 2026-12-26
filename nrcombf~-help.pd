@@ -1,8 +1,8 @@
 #N canvas 124 250 693 433 10;
 #X obj 345 255 ./oscope~;
 #X msg 136 181 clear;
-#X text 263 73 -l length: set length of buffer (1000 ms by default)
-;
+#X text 263 73 -l length: set length of buffer in ms (default: the delay time argument
+\, or 1000 without one);
 #X text 50 180 clear buffer;
 #X text 187 19 non-recirculating combfilter using lagrange interpolation
 ;

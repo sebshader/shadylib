@@ -8,8 +8,8 @@
 #X text 571 215 100 Hz triangle at half amplitude;
 #X obj 595 151 hradio 15 1 0 4 empty empty empty 0 -8 0 10 -262144
 -1 -1 0;
-#X text 451 107 select wave: 0- sine 1-square 2-triangle 3-sawtooth
-sampled at phase boundaries;
+#X text 451 107 select wave: 0- sine 1-square 2-triangle 3-sawtooth.
+Changes take effect at the next block;
 #X text 29 63 variable wave oscillator (for lfos) everything else is
 like operator~;
 #X obj 399 177 phasor~ 100;

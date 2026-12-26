@@ -83,7 +83,9 @@ Fixed
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization
-- multatord~-help.pd: the first inlet takes a phase, not a frequency
+- multatord~-help.pd: the first inlet takes a phase, not a frequency. A new
+  wave takes effect at the next block, not at a phase boundary
+- rcombf~, nrcombf~, realpass~ help patches: wrong default buffer sizes
 
 
 3.0.0 (2026-12-25)
