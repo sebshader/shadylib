@@ -16,7 +16,7 @@
 #X obj 296 127 max 1;
 #X obj 178 218 bang;
 #X obj 242 21 declare -lib zexy;
-#X obj 175 85 drip;
+#X obj 175 85 list foreach;
 #X obj 88 32 relay stop;
 #X connect 0 0 14 0;
 #X connect 1 0 0 0;

@@ -13,6 +13,7 @@ currently referencing them);
 #X obj 78 121 ./valuer dog;
 #X obj 169 148 ./valuer cat;
 #X obj 290 149 ./valuer dog;
+#X text 57 20 deprecated: use [v] with no argument \, and send its right inlet "symbol <name>";
 #X connect 0 0 11 0;
 #X connect 1 0 10 0;
 #X connect 2 0 9 0;

@@ -14,7 +14,7 @@
 #X obj 512 272 * 5;
 #X obj 512 230 swap;
 #X obj 476 11 loadbang;
-#X obj 533 194 samplerate~;
+#X obj 533 194 siginfo~ samplerate;
 #X obj 539 175 bng 15 250 50 0 empty empty empty 17 7 0 10 #fcfcfc #000000 #000000;
 #X obj 512 251 /;
 #X obj 512 323 s \$0-test;
@@ -33,7 +33,6 @@
 #X floatatom 229 104 5 0 0 1 temporal_bias - - 0;
 #X floatatom 239 124 5 0 0 1 impulse_bias - - 0;
 #X text 96 472 2nd argument/3rd inlet is noise bias: will influence the probability of the impulses being positive or negative (has effect from -1 to 1);
-#X obj 554 151 r pd-dsp-started;
 #X obj 173 150 ./velvet~ 1 0;
 #X obj 166 197 ./outputc~;
 #X text 391 377 update 2024-07-27: used idea from pd forum user manuals to improve implementation;
@@ -61,11 +60,10 @@
 #X connect 20 0 4 0;
 #X connect 20 1 21 0;
 #X connect 21 0 16 0;
-#X connect 23 0 32 0;
+#X connect 23 0 31 0;
 #X connect 25 0 19 0;
-#X connect 28 0 32 1;
-#X connect 29 0 32 2;
-#X connect 31 0 12 0;
-#X connect 32 0 5 0;
-#X connect 32 0 33 0;
-#X connect 32 0 33 1;
+#X connect 28 0 31 1;
+#X connect 29 0 31 2;
+#X connect 31 0 5 0;
+#X connect 31 0 32 0;
+#X connect 31 0 32 1;

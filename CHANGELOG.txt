@@ -22,6 +22,19 @@ Changed
   there than before
 - operator~: the phase no longer drifts slightly from the frequency given
 - sampphase~: much faster while holding its frequency
+- the abstractions use siginfo~ instead of [r pd-dsp-started], and list-count,
+  pipebang, seqbank and sequencer use [list foreach], so they need Pd 0.57 or
+  later
+! list-dripdex: moved to examples/deprecated, use [list foreach] instead
+! valuer: moved to examples/deprecated, use [v] without an argument and send
+  its right inlet "symbol <name>"
+- dispatchOSC and noteson-help no longer need zexy, and streamread-slow no
+  longer needs list-abs
+- egrains~ and velvet~ no longer need zexy
+- makerpath and sndfread~ no longer need zexy or iemlib, and sndfwritem~ and
+  sndfwrites~ no longer need iemlib
+! makerpath: a level counts parent patches, no longer subpatches, and a path
+  starting with ~ is taken from your home folder
 - built with -fno-finite-math-only, so that tests for NaN and infinity are not
   optimized away
 - fmod~: a divisor of 0 from the right inlet counts as 1, as the creation
@@ -36,6 +49,11 @@ Changed
 Fixed
 - list-delim, list-relim: Pd froze on a symbol if there was no delimiter
 - list-delim: read past the end of an empty symbol
+- dispatchOSC: find unpackOSC and pipelist in the osc library, where mrpeach
+  moved them
+- sndfwritem~, sndfwrites~: "incr" on a name without an extension renamed a
+  folder that had a dot in it
+- sndfwritem~, sndfwrites~: a file didn't open if a space followed the flags
 - tabread4hs~: a "dsp" message crashed Pd
 - tabread4hs~, moop~: read outside arrays of fewer than 4 points
 - neadsr~, nead~, near~: after a sample rate change (e.g. upsampling with

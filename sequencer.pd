@@ -147,7 +147,7 @@
 #X obj 226 112 list-const;
 #X obj 223 69 t b f;
 #X msg 222 91 16;
-#X obj 69 132 drip;
+#X obj 69 132 list foreach;
 #X connect 0 0 2 0;
 #X connect 1 0 12 0;
 #X connect 2 0 14 0;
@@ -257,7 +257,7 @@
 #X obj 225 65 t b f;
 #X msg 232 96 16;
 #X obj 230 120 list-const;
-#X obj 71 128 drip;
+#X obj 71 128 list foreach;
 #X connect 0 0 2 0;
 #X connect 1 0 10 0;
 #X connect 2 0 13 0;
@@ -287,7 +287,7 @@
 #X msg 83 252 \; \$3-nest\$2 \$1;
 #X obj 239 54 t b b;
 #X msg 168 81 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 0;
-#X obj 71 128 drip;
+#X obj 71 128 list foreach;
 #X obj 102 188 ekext/cup;
 #X connect 0 0 1 0;
 #X connect 1 0 10 0;
@@ -313,7 +313,7 @@
 #X obj 192 90 loadbang;
 #X obj 187 137 f \$0;
 #X msg 83 252 \; \$3-repeat\$2 \$1;
-#X obj 71 128 drip;
+#X obj 71 128 list foreach;
 #X obj 102 188 ekext/cup;
 #X connect 0 0 1 0;
 #X connect 1 0 8 0;

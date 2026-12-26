@@ -50,9 +50,10 @@
 #X connect 16 0 14 0;
 #X restore 172 178 pd dsp logic;
 #X msg 177 139 1;
-#X obj 279 153 r pd-dsp-started;
+#X obj 279 132 siginfo~ dspstate;
 #X obj 279 174 outlet;
 #X obj 112 72 del 0;
+#X obj 279 153 sel 1;
 #X connect 0 0 15 0;
 #X connect 3 0 7 0;
 #X connect 5 0 9 0;
@@ -61,7 +62,8 @@
 #X connect 10 0 2 0;
 #X connect 11 0 4 0;
 #X connect 12 0 11 0;
-#X connect 13 0 14 0;
+#X connect 13 0 16 0;
+#X connect 16 0 14 0;
 #X connect 15 0 3 0;
 #X connect 15 0 2 0;
 #X coords 0 -1 1 1 90 19 1 5 5;

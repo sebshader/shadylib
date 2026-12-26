@@ -16,7 +16,7 @@
 #X obj 275 28 moocow/any2bytes 3 0;
 #X obj 275 6 ggee/shell;
 #X obj 274 76 list-abs/list-rev;
-#X obj 277 127 shadylib/list-dripdex;
+#X obj 277 127 list-dripdex;
 #X connect 0 0 2 0;
 #X connect 1 0 17 0;
 #X connect 1 1 3 0;

@@ -12,6 +12,7 @@ except / \, which it uses to delimit messages;
 / 600 bang 45;
 #X obj 157 133 ./streamread 0.5 permsec;
 #X obj 87 232 ./streamwrite;
+#X text 340 135 each time is counted from the beginning of the stream \, not from the previous event, f 36;
 #X connect 3 0 8 0;
 #X connect 5 0 8 0;
 #X connect 7 0 8 1;

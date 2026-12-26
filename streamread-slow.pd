@@ -4,7 +4,7 @@
 #X obj 371 515 outlet;
 #X obj 298 121 inlet;
 #X obj 131 85 inlet;
-#X obj 178 265 list-abs/list-dripslow;
+#X obj 178 265 list;
 #X obj 305 237 list;
 #X obj 168 148 route reset;
 #X obj 138 394 sel /;
@@ -25,12 +25,13 @@
 #X obj 278 60 declare -lib zexy;
 #X obj 131 361 demultiplex;
 #X obj 247 425 ./list-delim /;
+#X obj 178 289 list split 1;
 #X connect 2 0 9 0;
 #X connect 2 0 14 0;
 #X connect 2 0 15 0;
 #X connect 3 0 6 0;
-#X connect 4 0 23 0;
-#X connect 4 1 11 0;
+#X connect 25 0 23 0;
+#X connect 25 2 11 0;
 #X connect 5 0 4 1;
 #X connect 6 0 5 0;
 #X connect 6 0 9 0;
@@ -66,3 +67,5 @@
 #X connect 23 0 8 0;
 #X connect 23 1 16 0;
 #X connect 24 0 21 0;
+#X connect 4 0 25 0;
+#X connect 25 1 4 1;

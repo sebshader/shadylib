@@ -19,8 +19,6 @@
 #X text 121 702 count up to a number instantaneously (until + counter);
 #X obj 31 752 ../lispatch;
 #X text 128 748 use the first element of a list as the send name \, and the reest of the list as a message;
-#X obj 36 927 ../list-dripdex;
-#X text 153 925 list-drip with index outlet (counts up);
 #X obj 38 993 lmap;
 #X text 103 993 requires pdlua: interface to lua's table datatype;
 #X obj 36 1046 ../macrodivide;
@@ -92,8 +90,6 @@
 #X text 334 3761 end;
 #X obj 35 1078 ../makerpath;
 #X text 134 1076 get the absolute path of a file relative to the root canvas;
-#X obj 50 3718 ../valuer;
-#X text 144 3719 dynamic "value" object (name);
 #X obj 41 298 ../bangif == 3;
 #X text 156 297 bangs left outlet if left inlet is 1st arg the 2nd arg/inlet;
 #X obj 40 333 ../bpmtoms;

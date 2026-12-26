@@ -399,7 +399,7 @@
 #X obj 489 422 outlet;
 #X obj 59 410 t f f f;
 #X obj 451 333 loadbang;
-#X obj 159 228 ./list-dripdex;
+#X obj 159 228 list foreach;
 #X obj 39 193 ./iterate 16;
 #X connect 3 0 10 0;
 #X connect 4 0 41 0;

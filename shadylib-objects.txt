@@ -57,7 +57,6 @@ lispatch	send list using first element as send name
 list-const	make a list by repeating lists
 list-count	count number of something in a list
 list-delim	split a list using a delimiter
-list-dripdex	list-drip with index outlet
 list-relim	add delimiters to a list (opposite of list-delim)
 lmap	interface to lua tables with pdlua
 log2	log base 2
@@ -175,7 +174,6 @@ tseq	gui 16-step sequence of toggles
 ttempo	gui to find time between 2 taps (bangs)
 txtsave	used with saver to save to text files
 udispatch	listens on a port for fudi and sends them with lispatch
-valuer	settable value object
 vdhs~	variable delay with hermite spline, linear, or no interpolation
 velvet~	velvet noise generator driven by a phasor~
 voisim~	vosim "voice" algorithm

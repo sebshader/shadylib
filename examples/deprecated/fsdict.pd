@@ -124,10 +124,10 @@
 #X obj 570 351 list-abs/list-nth;
 #X obj 774 410 list-abs/list-nth;
 #X obj 163 483 list-abs/list-drip2;
-#X obj 265 234 shadylib/list-dripdex;
-#X obj 726 190 shadylib/list-dripdex;
-#X obj 388 245 shadylib/list-dripdex;
-#X obj 537 128 shadylib/list-dripdex;
+#X obj 265 234 list-dripdex;
+#X obj 726 190 list-dripdex;
+#X obj 388 245 list-dripdex;
+#X obj 537 128 list-dripdex;
 #X connect 0 0 59 0;
 #X connect 1 0 108 1;
 #X connect 3 0 1 0;

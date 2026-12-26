@@ -11,7 +11,7 @@ transforms it into an absolute pathname;
 #X text 144 139 0 works here but not as a creation argument;
 #X obj 84 211 print;
 #X text 46 33 creation argument/right inlet is level (defaults to root
-canvas);
+canvas). Subpatches don't count as levels;
 #X msg 47 133 some/file.txt;
 #X obj 72 181 ./makerpath 1;
 #X connect 0 0 5 1;

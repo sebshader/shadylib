@@ -8,6 +8,7 @@
 #X obj 225 68 t a b;
 #X obj 225 90 ./list-dripdex;
 #X text 111 250 see also: [drip] in zexy;
+#X text 68 44 deprecated: use [list foreach] instead;
 #X connect 0 0 1 0;
 #X connect 0 0 2 1;
 #X connect 1 0 0 1;

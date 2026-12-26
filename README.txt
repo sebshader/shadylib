@@ -7,7 +7,8 @@ programs, and patches from the pure data help files.
 
 Some external libraries are needed, primarily zexy and iemlib, and cup/
 cupd from ekext.
-mrpeach, list-abs, and pdlua (for lmap) are also used
+mrpeach, osc, and pdlua (for lmap) are also used, and list-abs by the patches in
+examples/deprecated
 
 I would have liked to release everything under a BSD license but don't
 think I can using externals that are licensed as GPL.
