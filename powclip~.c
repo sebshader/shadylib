@@ -3,34 +3,32 @@
 
 static t_class *powclip_class, *scalarpowclip_class;
 
-static t_sample *base_table;
-
-#define LOGBASTABSIZE 10
-#define BASTABSIZE (1<<LOGBASTABSIZE)
-#define INC 1.0/(BASTABSIZE - 2)
 /*
 takes the antiderivative of the function 1-x^(f-1), with f
 re-paramaterized as 1/input, so the antiderivative function is
 (x-fx^(1/f))/(1-f) in order to keep it from 0 to 1.
 when we use l'hopital's on this for the case f = 1 we get
 x - xlnx
+
+With t = (1/f - 1)ln(x), that is x - x ln(x) (e^t - 1)/t. Written this way
+nothing cancels when f is close to 1, so single precision is enough, and
+f >= 1 is just t = 0
 */
-static void base_maketable(void)
-{
-    t_sample *fp;
-    double funval = INC;
-    if (base_table) return;
-    base_table = (t_sample *)getbytes(sizeof(t_sample) * (BASTABSIZE));
-    fp = base_table;
-    *fp = 0.f;
-    fp++;
-    for (int i = BASTABSIZE - 3; i--; fp++, funval += INC)
-            *fp = funval*(1.0 - log(funval));
-    base_table[BASTABSIZE - 2] = 1;
+#define BIGEXPONENT ((t_sample)1e30)
+
+/* c = 1/f - 1; huge for f <= 0, which leaves x as it is */
+static inline t_sample powclip_exponent(t_sample f) {
+    t_sample c = 1/f - 1;
+    c = shadylib_min(c, BIGEXPONENT);
+    c = f > 0 ? c : BIGEXPONENT;
+    return f >= 1 ? 0 : c;
 }
 
-static void powclip_freebase(t_class* SHADYLIB_UNUSED(dummy)) {
-    freebytes(base_table, sizeof(t_sample) * (BASTABSIZE));
+/* the curve, for x from 0 to 1 */
+static inline t_sample powclip_curve(t_sample x, t_sample c) {
+    t_sample lnx = shadylib_log(x);
+    t_sample y = x - x*lnx*shadylib_exprel(c*lnx);
+    return shadylib_min(y, (t_sample)1);
 }
 
 typedef struct _powclip
@@ -68,35 +66,20 @@ static void *powclip_new(t_symbol* SHADYLIB_UNUSED(s), int argc, t_atom *argv)
     }
 }
 
-static inline t_sample powclip_calculate (t_sample in1, double in2) {
-    t_sample absin1 = shadylib_pdfloat_abs(in1);
-    absin1 = shadylib_min(absin1, 1.f);
-    if(in2 <= 0.0) return shadylib_copysign(absin1, in1);
-    else if(in2 >= 1.0) {
-        int readpoint;
-        t_sample fred = absin1 * (BASTABSIZE - 2), val;
-        readpoint = fred;
-        fred -= readpoint;
-        val = base_table[readpoint++];
-    #ifdef FP_FAST_FMAF
-        return shadylib_copysign(fmaf(fred, (base_table[readpoint] - val), val), in1);
-    #else
-        return shadylib_copysign(val + (base_table[readpoint] - val)*fred, in1);
-    #endif
-    } else {
-        /* stay in double: this difference cancels when in2 is close to 1 */
-        return shadylib_copysign((absin1 - in2*pow(absin1, 1.0/in2))/(1. - in2), in1);
-    }
-}
-
 t_int *powclip_perform(t_int *w)
 {
     t_sample *in1 = (t_sample *)(w[1]);
     t_sample *in2 = (t_sample *)(w[2]);
     t_sample *out = (t_sample *)(w[3]);
     int n = (int)(w[4]);
-    while (n--) {
-        *out++ = powclip_calculate(*in1++, *in2++);
+    int i;
+    SHADYLIB_VECTORIZE
+    for (i = 0; i < n; i++) {
+        t_sample tin = in1[i];
+        t_sample abstin = shadylib_pdfloat_abs(tin);
+        abstin = shadylib_min(abstin, (t_sample)1);
+        out[i] = shadylib_copysign(
+            powclip_curve(abstin, powclip_exponent(in2[i])), tin);
     }
     return (w+5);
 }
@@ -104,36 +87,32 @@ t_int *powclip_perform(t_int *w)
 t_int *scalarpowclip_perform(t_int *w)
 {
     t_sample *in = (t_sample *)(w[1]);
-    double f = *(t_float *)(w[2]);
+    t_float f = *(t_float *)(w[2]);
     t_sample *out = (t_sample *)(w[3]);
     int n = (int)(w[4]);
-    t_sample abstin, tin;
-    if(f <= 0.f) while(n--) {
-        tin = *in++;
-        *out++ = shadylib_clamp(tin, -1.f, 1.f);
-    } else if(f >= 1.0) {
-        int readpoint;
-        t_sample fred, val;
-        while (n--) {
-            tin = *in++;
-            abstin = shadylib_min(shadylib_pdfloat_abs(tin), 1.f);
-            fred = abstin * (BASTABSIZE - 2);
-            readpoint = fred;
-            fred -= readpoint;
-            val = base_table[readpoint++];
-            #ifdef FP_FAST_FMAF
-            *out++ = shadylib_copysign(fmaf(fred, (base_table[readpoint] - val),
-                val), tin);
-            #else
-            *out++ = shadylib_copysign(val + (base_table[readpoint] - val)*fred, tin);
-            #endif
+    int i;
+    if(f <= 0.f) {
+        SHADYLIB_VECTORIZE
+        for (i = 0; i < n; i++)
+            out[i] = shadylib_clamp(in[i], (t_sample)-1, (t_sample)1);
+    } else if(f >= 1.f) {
+        /* t is 0, so there's no exponential to work out */
+        SHADYLIB_VECTORIZE
+        for (i = 0; i < n; i++) {
+            t_sample tin = in[i], y;
+            t_sample abstin = shadylib_pdfloat_abs(tin);
+            abstin = shadylib_min(abstin, (t_sample)1);
+            y = abstin - abstin*shadylib_log(abstin);
+            out[i] = shadylib_copysign(shadylib_min(y, (t_sample)1), tin);
         }
     } else {
-        double finverse = 1.0/f;
-        while (n--) {
-            tin = *in++;
-            abstin = shadylib_min(shadylib_pdfloat_abs(tin), 1.f);
-            *out++ = shadylib_copysign((abstin - f*pow(abstin, finverse))/(1.0 - f), tin);
+        t_sample c = powclip_exponent(f);
+        SHADYLIB_VECTORIZE
+        for (i = 0; i < n; i++) {
+            t_sample tin = in[i];
+            t_sample abstin = shadylib_pdfloat_abs(tin);
+            abstin = shadylib_min(abstin, (t_sample)1);
+            out[i] = shadylib_copysign(powclip_curve(abstin, c), tin);
         }
     }
     return (w+5);
@@ -162,6 +141,4 @@ void powclip_tilde_setup(void)
     CLASS_MAINSIGNALIN(scalarpowclip_class, t_scalarpowclip, x_f);
     class_addmethod(scalarpowclip_class, (t_method)scalarpowclip_dsp,
         gensym("dsp"), A_CANT, 0);
-    class_setfreefn(powclip_class, powclip_freebase);
-    base_maketable();
 }

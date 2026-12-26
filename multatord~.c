@@ -189,7 +189,5 @@ void multatord_tilde_setup(void)
     class_addmethod(multatord_class, (t_method)multatord_dsp, gensym("dsp"),
     A_CANT, 0);
     shadylib_checkalign();
-    class_setfreefn(multatord_class, shadylib_freebuzz);
-    shadylib_makebuzz();
 }
 

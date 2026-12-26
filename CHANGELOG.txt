@@ -15,6 +15,12 @@ Added
 Changed
 - deken packages: sources are in a separate "Sources" package, and binary
   packages hold only what "make install" installs
+- powclip~, shadylook, shadylook~, operator~, operatord~, multatord~ (sine),
+  voisim~, transpose~, fmod~: faster, computing their curves instead of using
+  tables or math library calls. In double-precision Pd too they are computed
+  in single precision, so powclip~ with a curve between 0 and 1 is less exact
+  there than before
+- operator~: the phase no longer drifts slightly from the frequency given
 - built with -fno-finite-math-only, so that tests for NaN and infinity are not
   optimized away
 - fmod~: a divisor of 0 from the right inlet counts as 1, as the creation
@@ -48,6 +54,9 @@ Fixed
 - near~, nead~, neadsr~: long envelopes, and curves close to linear, could
   stop short (nead~ then never decayed) or take the wrong time
 - voisim~: an infinite or huge center frequency could crash Pd
+- powclip~: with a curve of 1 or more, very quiet input came out too low (by
+  about half at -120 dB)
+- fmod~: in double-precision Pd, a divisor from the right inlet was misread
 - bpbuzz~: modulating the pulse width, with "phase" messages or at high
   frequencies, could break it until recreated, with huge output on x86. A
   "phase" message now also finishes a change of pulse width in progress.

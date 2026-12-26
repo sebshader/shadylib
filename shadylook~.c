@@ -37,7 +37,21 @@ static t_int *siglook_perform(t_int *w) {
     t_sample *in = (t_sample *)(w[2]);
     t_sample *out = (t_sample *)(w[3]);
     int n = (int)(w[4]);
-    while(n--) *out++ = shadylib_readtab(type, *in++);
+    int i;
+    /* a loop for each curve, so that none has a branch inside */
+    switch(type) {
+        case GAUS:
+            SHADYLIB_VECTORIZE
+            for(i = 0; i < n; i++) out[i] = shadylib_gauss(in[i]);
+            break;
+        case CAUCH:
+            SHADYLIB_VECTORIZE
+            for(i = 0; i < n; i++) out[i] = shadylib_cauchy(in[i]);
+            break;
+        default:
+            SHADYLIB_VECTORIZE
+            for(i = 0; i < n; i++) out[i] = shadylib_rexp(in[i]);
+    }
     return(w + 5);
 }
 
@@ -59,6 +73,4 @@ void shadylook_tilde_setup(void) {
         0);
     class_addmethod(siglook_class, (t_method)look_rexp, gensym("rexp"),
         0);
-    class_setfreefn(siglook_class, shadylib_freetabs);
-    shadylib_maketabs();
 }

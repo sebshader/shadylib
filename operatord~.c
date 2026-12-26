@@ -58,8 +58,5 @@ void operatord_tilde_setup(void)
     CLASS_MAINSIGNALIN(operatord_class, t_operatord, x_f);
     class_addmethod(operatord_class, (t_method)operatord_dsp, gensym("dsp"),
     A_CANT, 0);
-    shadylib_checkalign();
-    class_setfreefn(operatord_class, shadylib_freebuzz);
-    shadylib_makebuzz();
 }
 

@@ -32,7 +32,7 @@ static void look_gauss(t_look *x){
 }
 
 static void look_float(t_look *x, t_floatarg dex) {
-    outlet_float(x->x_obj.ob_outlet, shadylib_readtab(x->type, dex));
+    outlet_float(x->x_obj.ob_outlet, shadylib_look(x->type, dex));
 }
 
 void shadylook_setup(void) {
@@ -45,6 +45,4 @@ void shadylook_setup(void) {
     class_addmethod(shadylook_class, (t_method)look_rexp, gensym("rexp"),
         0);
     class_addfloat(shadylook_class, (t_method)look_float);
-    class_setfreefn(shadylook_class, shadylib_freetabs);
-    shadylib_maketabs();
 }

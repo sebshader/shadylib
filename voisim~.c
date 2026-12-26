@@ -1,37 +1,10 @@
 #include "shadylib.h"
 #include <math.h>
-#define SINSQRSIZE 512
-
-static t_sample *sinsqr_tbl;
+/* the states are worked out one sample at a time, then a chunk of the output
+several at a time */
+#define VOSIM_CHUNK 64
 
 static t_class *vosim_class;
-
-static void vosim_maketab(void) {
-    t_sample val;
-    sinsqr_tbl = getbytes((SINSQRSIZE) * sizeof(t_sample));
-    for(int i = 0; i < SINSQRSIZE; i++) {
-        val = sin((M_PI*i)/(double)(SINSQRSIZE - 1));
-        sinsqr_tbl[i] = val*val;
-    }
-}
-
-static void vosim_freetab(t_class* SHADYLIB_UNUSED(dummy)) {
-    freebytes(sinsqr_tbl, (SINSQRSIZE) * sizeof(t_sample));
-}
-
-static inline t_sample readtab(double index) {
-    int iindex = index;
-    /* it's the caller's responsibility to not create an overflow. NaN input
-    is undefined behavior. */
-    t_sample frac = index - iindex, index2;
-    index = sinsqr_tbl[iindex++];
-    index2 = sinsqr_tbl[iindex] - index;
-    #ifdef FP_FAST_FMA
-    return fma(frac, index2, index);
-    #else
-    return index + frac*index2;
-    #endif
-}
 
 typedef struct _vosim {
     t_object x_obj;
@@ -65,42 +38,55 @@ static t_int *vosim_perform(t_int *w) {
     float infreq = x->x_infreq;
     float outfreq = x->x_outfreq;
     float res = x->x_res;
+    /* half of each inner phase, and its amplitude */
+    float phases[VOSIM_CHUNK], amps[VOSIM_CHUNK];
+    int done, i;
 
-    for(int i = 0; i < n; i++) {
-        if(outphase >= 1.) {
-            curdec = 1;
-            caster = outphase;
-            outphase = outphase - caster;
-            res = outphase;
-            inphase = 0.0;
-            /* limit to Nyquist, so that the phases can always be wrapped */
-            outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
-            infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
-        } else if (inphase >= 1.) {
-            outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
-            infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
-            caster = inphase;
-            inphase = inphase - caster;
-            /* routphase is now the limit */
-            phsinc = outfreq/infreq;
-            routphase = shadylib_min(1.f - phsinc, duty);
-            routphase = routphase - outphase - res;
-            if(routphase < 0.0) {
-                curdec = 0.f;
-            } else {
-                curdec *= shadylib_clamp(decay, -1.f, 1.f);
-                /* a little fading */
-                curdec *= shadylib_min(routphase/phsinc, 1.f);
+    for(done = 0; done < n; done += VOSIM_CHUNK) {
+        int k = shadylib_min(n - done, VOSIM_CHUNK);
+        for(i = 0; i < k; i++) {
+            if(outphase >= 1.) {
+                curdec = 1;
+                caster = outphase;
+                outphase = outphase - caster;
+                res = outphase;
+                inphase = 0.0;
+                /* limit to Nyquist, so that the phases can always be wrapped */
+                outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
+                infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
+            } else if (inphase >= 1.) {
+                outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
+                infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
+                caster = inphase;
+                inphase = inphase - caster;
+                /* routphase is now the limit */
+                phsinc = outfreq/infreq;
+                routphase = shadylib_min(1.f - phsinc, duty);
+                routphase = routphase - outphase - res;
+                if(routphase < 0.0) {
+                    curdec = 0.f;
+                } else {
+                    curdec *= shadylib_clamp(decay, -1.f, 1.f);
+                    /* a little fading */
+                    curdec *= shadylib_min(routphase/phsinc, 1.f);
+                }
+             } else if (outfreq == 0.f || curdec == 0.f || outfreq == infreq) {
+                outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
+                infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
             }
-         } else if (outfreq == 0.f || curdec == 0.f || outfreq == infreq) {
-            outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
-            infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
+            phases[i] = 0.5*inphase;
+            amps[i] = curdec;
+            outphase += outfreq;
+            inphase += infreq;
+            in++;
+            cen++;
         }
-        *out++ = readtab(inphase*(SINSQRSIZE - 1))*curdec;
-        outphase += outfreq;
-        inphase += infreq;
-        in++;
-        cen++;
+        /* sine squared */
+        SHADYLIB_VECTORIZE
+        for(i = 0; i < k; i++) {
+            float s = shadylib_sin2pi_reduced(phases[i]);
+            out[done + i] = s*s*amps[i];
+        }
     }
     x->x_res = res;
     x->curdec = curdec;
@@ -160,6 +146,4 @@ void voisim_tilde_setup(void)
         gensym("dsp"), A_CANT, 0);
     class_addmethod(vosim_class, (t_method)vosim_reset,
         gensym("reset"), 0);
-    class_setfreefn(vosim_class, vosim_freetab);
-    vosim_maketab();
 }

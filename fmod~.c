@@ -1,5 +1,5 @@
 #include <math.h>
-#include "m_pd.h"
+#include "shadylib.h"
 
 typedef struct fmod
 {
@@ -24,15 +24,37 @@ static void *sigfmod_new(t_floatarg mod)
 static t_int *sigfmod_perform(t_int *w)
 {
     t_sample *in = (t_sample *)(w[1]);
-    float f = *(float *)(w[2]);
+    t_float f = *(t_float *)(w[2]);
     t_sample *out = (t_sample *)(w[3]);
     int n = (int)(w[4]);
+    int i;
     /* as with the creation argument (and [mod]), 0 means 1, not NaN */
     if(f == 0.f) f = 1.f;
-    while (n--)
-    {
-        *out++ = fmodf(*in++, f);
+#if PD_FLOATSIZE == 64
+    for (i = 0; i < n; i++) out[i] = fmod(in[i], f);
+#else
+    /* In double, x - q*f is exact for floats while the quotient q is below
+    2^28, so this gives what fmodf() does, without the call. Bigger ratios, and
+    an infinite divisor, are left to fmodf() */
+    t_sample biggest = 0;
+    for (i = 0; i < n; i++) {
+        t_sample a = fabsf(in[i]);
+        biggest = shadylib_max(a, biggest);
     }
+    double div = f, size = fabs(div), recip = 1.0/div;
+    if (size < 1e30 && biggest < size*268435456.0) {
+        SHADYLIB_VECTORIZE
+        for (i = 0; i < n; i++) {
+            double x = in[i];
+            double r = x - (double)(int)(x*recip)*div;
+            double step = copysign(size, x);
+            /* in case the quotient was rounded across a whole number */
+            r = r*x < 0 ? r + step : r;
+            r = fabs(r) >= size ? r - step : r;
+            out[i] = r;
+        }
+    } else for (i = 0; i < n; i++) out[i] = fmodf(in[i], f);
+#endif
     return (w + 5);
 }
 

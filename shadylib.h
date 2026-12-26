@@ -2,6 +2,7 @@
 #define INCLUDE_SHADYLIB_H__
 
 #include "m_pd.h"
+#include <stdint.h>
 
 #ifdef _WIN32
 #ifdef SHADYLIB_SHARED
@@ -234,18 +235,127 @@ INTERN void shadylib_ms2dxfade (t_shadylib_stage *stage);
 INTERN void shadylib_f2rxfade(t_float a, t_shadylib_stage *stage, int samesamp);
 INTERN void shadylib_ms2rxfade (t_shadylib_stage *stage);
 
-#define SHADYLIB_TABLESIZE 2048 /* size of tables in shadylook~ */
+/* ------------- approximations, for signal loops --------------- */
 
+/* the loop that follows may be vectorized: each output sample depends only on
+the input samples at the same place, and Pd's vectors either are the same or
+don't overlap */
+#if defined(__clang__)
+#define SHADYLIB_VECTORIZE _Pragma("clang loop vectorize(assume_safety)")
+#elif defined(__GNUC__)
+#define SHADYLIB_VECTORIZE _Pragma("GCC ivdep")
+#else
+#define SHADYLIB_VECTORIZE
+#endif
+
+/* These use no tables or library calls, so that the loops using them can be
+vectorized. Errors are a few parts in 10^7. Double-precision Pd works in float
+here too: libm calls would keep the loops from vectorizing */
+
+typedef union { float f; uint32_t u; } shadylib_floatbits;
+
+/* nearest integer. rintf() is a library call before SSE4.1 */
+static inline int shadylib_iround(float x) {
+    return (int)(x + copysignf(0.5f, x));
+}
+
+/* 2^x: the integer part goes into the exponent, a polynomial does the rest */
+static inline float shadylib_exp2(float x) {
+    shadylib_floatbits scale;
+    int k;
+    float r;
+    x = shadylib_clamp(x, -126.f, 127.f);
+    k = shadylib_iround(x);
+    r = x - (float)k;
+    scale.u = (uint32_t)(k + 127) << 23;
+    return scale.f * (1.f + r*(0.69314718f + r*(0.24022651f + r*(0.05550411f
+        + r*(0.00961813f + r*(0.00133336f + r*0.00015404f))))));
+}
+
+/* natural log of x >= 0, finite at 0 */
+static inline float shadylib_log(float x) {
+    shadylib_floatbits v = { x };
+    /* split into 2^e times a mantissa from sqrt(.5) to sqrt(2) */
+    int e = (int)(v.u - 0x3f3504f3u) >> 23;
+    float s, s2;
+    v.u -= (uint32_t)e << 23;
+    s = (v.f - 1.f)/(v.f + 1.f);
+    s2 = s*s;
+    return 0.69314718f * ((float)e + s*(2.88539008f + s2*(0.96179669f
+        + s2*(0.57707802f + s2*0.41219858f))));
+}
+
+/* (e^t - 1)/t for t <= 0, without cancellation near 0 */
+static inline float shadylib_exprel(float t) {
+    float near0 = 1.f + t*(0.5f + t*(0.16666667f + t*(0.041666667f
+        + t*(0.0083333333f + t*(0.0013888889f + t*0.00019841270f)))));
+    float far0 = (shadylib_exp2(t*1.44269504f) - 1.f)/t;
+    return t > -0.5f ? near0 : far0;
+}
+
+/* sine of a phase in cycles, from -.5 to .5 */
+static inline float shadylib_sin2pi_reduced(float r) {
+    float r2;
+    /* fold into a quarter cycle either side of 0 */
+    r = copysignf(0.25f - fabsf(fabsf(r) - 0.25f), r);
+    r2 = r*r;
+    return r*(6.28318528f + r2*(-41.3416807f + r2*(81.6024807f
+        + r2*(-76.5812847f + r2*39.7607229f))));
+}
+
+/* sine of a phase in cycles */
+static inline float shadylib_sin2pi(t_sample x) {
+#if PD_FLOATSIZE == 64
+    /* whole cycles come off before rounding to float */
+    x = fabs(x) < 2147483000. ? x : 0;
+    x -= (double)(int)(x + copysign(.5, x));
+    return shadylib_sin2pi_reduced(x);
+#else
+    /* bigger floats are whole numbers, and might not fit in an int */
+    x = fabsf(x) < 8388608.f ? x : 0.f;
+    return shadylib_sin2pi_reduced(x - (float)shadylib_iround(x));
+#endif
+}
+
+/* the curves of shadylook and shadylook~, for inputs from 0 to 1. They reach
+their end at 2047/2048, as the tables that used to hold them did */
 typedef enum _tabtype {
     REXP,
     GAUS,
     CAUCH
 } t_shadylib_tabtype;
 
-INTERN t_float shadylib_readtab(t_shadylib_tabtype type, t_float index);
+static inline t_float shadylib_lookarg(t_float x) {
+    x *= (t_float)(2048.0/2047.0);
+    return shadylib_clamp(x, (t_float)0, (t_float)1);
+}
 
-INTERN void shadylib_maketabs(void);
-INTERN void shadylib_freetabs(t_class *dummy);
+/* (e^(-x) - .001)/.999, to x = -ln(.001) */
+static inline t_float shadylib_rexp(t_float x) {
+    t_float y;
+    x = shadylib_lookarg(x);
+    /* written so that it's exactly 1 at 0 */
+    y = (shadylib_exp2(x*(t_float)-9.965784284662087) - 1)
+        * (t_float)(1.0/0.999) + 1;
+    return x < 1 ? shadylib_max(y, (t_float)0) : 0;
+}
+
+/* e^(-x^2), to x = 4 */
+static inline t_float shadylib_gauss(t_float x) {
+    x = shadylib_lookarg(x);
+    return shadylib_exp2(x*x*(t_float)-23.083120654223414);
+}
+
+/* 1/(x^2 + 1), to x = 32 */
+static inline t_float shadylib_cauchy(t_float x) {
+    x = shadylib_lookarg(x);
+    return 1/(x*x*1024 + 1);
+}
+
+static inline t_float shadylib_look(t_shadylib_tabtype type, t_float x) {
+    return type == GAUS ? shadylib_gauss(x) :
+        type == CAUCH ? shadylib_cauchy(x) : shadylib_rexp(x);
+}
 
 /*buzz stuff */
 INTERN void shadylib_makebuzz(void);

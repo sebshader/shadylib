@@ -22,7 +22,10 @@ t_int *transpose_tilde_perform(t_int *w)
     t_sample *in = (t_sample *)(w[1]);
     t_sample *out = (t_sample *)(w[2]);
     int n = (int)(w[3]);
-    while (n--) *out++ = exp2f(*in++*(1.0/12));
+    int i;
+    SHADYLIB_VECTORIZE
+    for (i = 0; i < n; i++)
+        out[i] = shadylib_exp2(in[i]*(t_sample)(1.0/12));
     return (w+4);
 }
 

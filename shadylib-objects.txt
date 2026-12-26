@@ -128,8 +128,8 @@ scaler~	apply control multiply and add to a signal
 sdbpole	pole coefficient for a 60dB decay time given in samples
 seqbank	simple 3-row gui 16-step sequencer number boxes
 sequencer	16-step gui sequencer with nesting
-shadylook	look up reverse exponential, cauchy, or gaussian functions from table
-shadylook~	look up cauchy, gaussian, or reverse exponential table with a signal
+shadylook	reverse exponential, cauchy, or gaussian curve of a number
+shadylook~	cauchy, gaussian, or reverse exponential curve of a signal
 shnoise~	sample-and-held noise with memory of last value
 show	display a message in a message box
 sigenv~	rms volume from pd examples

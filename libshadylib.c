@@ -3,60 +3,9 @@
 #define SHADYLIB_SHARED
 #include "shadylib.h"
 
-t_float *shadylib_gaustab; /* e^(-x^2) */
-t_float *shadylib_couchtab; /* 1/(x^2 + 1) */
-t_float *shadylib_rexptab; /* (e^(-x) - .001)/.999 to x=ln(.001) */
 t_sample *shadylib_sintbl;
 t_sample *shadylib_cosectbl;
 static unsigned char aligned = 0; //doesn't have to be fast
-
-INTERN t_float shadylib_readtab(t_shadylib_tabtype type, t_float index) {
-    t_float *tab = shadylib_rexptab + (type * SHADYLIB_TABLESIZE);
-    int iindex;
-    t_float frac, index2;
-    index *= SHADYLIB_TABLESIZE;
-    index = shadylib_max(index, 0);
-    if (index >= SHADYLIB_TABLESIZE - 1) return tab[SHADYLIB_TABLESIZE - 1];
-    else {
-        iindex = index;
-        frac = index - iindex;
-        index = tab[iindex++];
-        index2 = tab[iindex] - index;
-#ifdef FP_FAST_FMAF
-        return fmaf(frac, index2, index);
-#else
-        return index2*frac + index;
-#endif
-    }
-}
-
-INTERN void shadylib_maketabs(void) {
-    double lnths;
-    t_float incr = 4.0/(SHADYLIB_TABLESIZE - 1);
-    t_float sqr;
-    if (shadylib_rexptab) return;
-    shadylib_rexptab = getbytes(sizeof(t_float)*SHADYLIB_TABLESIZE*3);
-    shadylib_gaustab = shadylib_rexptab + SHADYLIB_TABLESIZE;
-    shadylib_couchtab = shadylib_gaustab + SHADYLIB_TABLESIZE;
-    for(int i = 0; i < SHADYLIB_TABLESIZE; i++) {
-        lnths = (i/(double)(SHADYLIB_TABLESIZE - 1))*log(.001);
-        shadylib_rexptab[i] = (exp(lnths) - .001)/.999;
-        sqr = incr*i;
-        shadylib_gaustab[i] = exp(-(sqr*sqr));
-        sqr = sqr*8;
-        sqr *= sqr;
-        shadylib_couchtab[i] = 1/(sqr + 1);
-    }
-    /* fix shadylib_rexptab */
-    shadylib_rexptab[SHADYLIB_TABLESIZE - 1] = 0;
-}
-
-INTERN void shadylib_freetabs(t_class* SHADYLIB_UNUSED(dummy)) {
-    if(shadylib_rexptab) {
-        freebytes(shadylib_rexptab, sizeof(t_float)*SHADYLIB_TABLESIZE*3);
-        shadylib_rexptab = NULL;
-    }
-}
 
 /* create sine and cosecant tables */
 /* copied symmetric table pr: https://github.com/pure-data/pure-data/pull/106 */
@@ -285,17 +234,7 @@ INTERN void shadylib_checkalign(void) {
     else aligned = 1;
 }
 
-/* a phase input in cycles, as a phase in table entries plus UNITBIT32. The
-input is wrapped first: scaled as it is, the table index would only be right
-within 64 cycles either side of zero */
-static inline double opd_phase(t_sample in, int normhipart) {
-    union shadylib_tabfudge tf;
-    tf.tf_d = (double)in + SHADYLIB_UNITBIT32;
-    tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    return (tf.tf_d - SHADYLIB_UNITBIT32) * SHADYLIB_BUZZSIZE
-        + SHADYLIB_UNITBIT32;
-}
-
+/* sine of a phase signal, for operatord~ and multatord~ */
 INTERN t_int *shadylib_opd_perf0(t_int *w) {
     t_shadylib_oscctl *x = (t_shadylib_oscctl *)(w[1]);
     t_sample *in = (t_sample *)(w[2]);
@@ -303,37 +242,10 @@ INTERN t_int *shadylib_opd_perf0(t_int *w) {
     int n = (int)(w[4]);
     t_sample *mul = x->invals[0].vec;
     t_sample *add = x->invals[1].vec;
-    t_sample *tab = shadylib_sintbl, *addr, f1, f2, frac;
-
-    double dphase;
-    int normhipart;
-    union shadylib_tabfudge tf;
-
-    tf.tf_d = SHADYLIB_UNITBIT32;
-    normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
-
-
-        dphase = opd_phase(*in++, normhipart);
-        tf.tf_d = dphase;
-        addr = tab + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
-        tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    while (--n)
-    {
-        dphase = opd_phase(*in++, normhipart);
-            frac = tf.tf_d - SHADYLIB_UNITBIT32;
-        tf.tf_d = dphase;
-            f1 = addr[0];
-            f2 = addr[1];
-        addr = tab + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
-            dphase = f1 + frac * (f2 - f1);
-            *out++ = dphase*(*mul++) + (*add++);
-        tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    }
-            frac = tf.tf_d - SHADYLIB_UNITBIT32;
-            f1 = addr[0];
-            f2 = addr[1];
-            dphase = f1 + frac * (f2 - f1);
-            *out++ = dphase*(*mul++) + (*add++);
+    int i;
+    SHADYLIB_VECTORIZE
+    for (i = 0; i < n; i++)
+        out[i] = shadylib_sin2pi(in[i])*mul[i] + add[i];
     return (w+5);
 }
 
@@ -344,37 +256,10 @@ INTERN t_int *shadylib_opd_perf1(t_int *w) {
     int n = (int)(w[4]);
     t_sample *mul = x->invals[0].vec;
     t_float add = x->invals[1].val;
-    t_sample *tab = shadylib_sintbl, *addr, f1, f2, frac;
-
-    double dphase;
-    int normhipart;
-    union shadylib_tabfudge tf;
-
-    tf.tf_d = SHADYLIB_UNITBIT32;
-    normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
-
-
-        dphase = opd_phase(*in++, normhipart);
-        tf.tf_d = dphase;
-        addr = tab + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
-        tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    while (--n)
-    {
-        dphase = opd_phase(*in++, normhipart);
-            frac = tf.tf_d - SHADYLIB_UNITBIT32;
-        tf.tf_d = dphase;
-            f1 = addr[0];
-            f2 = addr[1];
-        addr = tab + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
-            dphase = f1 + frac * (f2 - f1);
-            *out++ = dphase*(*mul++) + add;
-        tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    }
-            frac = tf.tf_d - SHADYLIB_UNITBIT32;
-            f1 = addr[0];
-            f2 = addr[1];
-            dphase = f1 + frac * (f2 - f1);
-            *out++ = dphase*(*mul++) + add;
+    int i;
+    SHADYLIB_VECTORIZE
+    for (i = 0; i < n; i++)
+        out[i] = shadylib_sin2pi(in[i])*mul[i] + add;
     return (w+5);
 }
 
@@ -385,37 +270,10 @@ INTERN t_int *shadylib_opd_perf2(t_int *w) {
     int n = (int)(w[4]);
     t_float mul = x->invals[0].val;
     t_float add = x->invals[1].val;
-    t_sample *tab = shadylib_sintbl, *addr, f1, f2, frac;
-
-    double dphase;
-    int normhipart;
-    union shadylib_tabfudge tf;
-
-    tf.tf_d = SHADYLIB_UNITBIT32;
-    normhipart = tf.tf_i[SHADYLIB_HIOFFSET];
-
-
-        dphase = opd_phase(*in++, normhipart);
-        tf.tf_d = dphase;
-        addr = tab + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
-        tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    while (--n)
-    {
-        dphase = opd_phase(*in++, normhipart);
-            frac = tf.tf_d - SHADYLIB_UNITBIT32;
-        tf.tf_d = dphase;
-            f1 = addr[0];
-            f2 = addr[1];
-        addr = tab + (tf.tf_i[SHADYLIB_HIOFFSET] & (SHADYLIB_BUZZSIZE-1));
-            dphase = f1 + frac * (f2 - f1);
-            *out++ = dphase*mul + add;
-        tf.tf_i[SHADYLIB_HIOFFSET] = normhipart;
-    }
-            frac = tf.tf_d - SHADYLIB_UNITBIT32;
-            f1 = addr[0];
-            f2 = addr[1];
-            dphase = f1 + frac * (f2 - f1);
-            *out++ = dphase*mul + add;
+    int i;
+    SHADYLIB_VECTORIZE
+    for (i = 0; i < n; i++)
+        out[i] = shadylib_sin2pi(in[i])*mul + add;
     return (w+5);
 }
 
