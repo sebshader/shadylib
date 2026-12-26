@@ -370,13 +370,13 @@ int main (int argc, char **argv) {
 */
 
 /* 579 = b/m1, 4037 = b%m1 */
-inline int mult(unsigned int p) {
+static inline int mult(unsigned int p) {
     unsigned int p1, p0;
     p1 = p/m1; p0 = p%m1;
     return (((p0*579 + p1*4037)%m1)*m1 + p0*4037)%m;
 }
 
-inline unsigned int randlcm(unsigned int in) {
+static inline unsigned int randlcm(unsigned int in) {
     return (mult(in) + 1) & (m - 1);
 }
 

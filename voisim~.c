@@ -19,9 +19,10 @@ static void vosim_freetab(t_class* SHADYLIB_UNUSED(dummy)) {
     freebytes(sinsqr_tbl, (SINSQRSIZE) * sizeof(t_sample));
 }
 
-static inline t_sample readtab(t_sample index) {
-    /* it's the caller's responsibility to not create an overflow */
+static inline t_sample readtab(double index) {
     int iindex = index;
+    /* it's the caller's responsibility to not create an overflow. NaN input
+    is undefined behavior. */
     t_sample frac = index - iindex, index2;
     index = sinsqr_tbl[iindex++];
     index2 = sinsqr_tbl[iindex] - index;
@@ -72,14 +73,12 @@ static t_int *vosim_perform(t_int *w) {
             outphase = outphase - caster;
             res = outphase;
             inphase = 0.0;
-            phsinc = *in;
-            phsinc = shadylib_max(phsinc, 0.f);
-            outfreq = phsinc*conv;
-            infreq = shadylib_max(phsinc, *cen)*conv;
+            /* limit to Nyquist, so that the phases can always be wrapped */
+            outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
+            infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
         } else if (inphase >= 1.) {
-            phsinc = shadylib_max(*in, 0.f);
-            outfreq = phsinc*conv;
-            infreq = shadylib_max(phsinc, *cen)*conv;
+            outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
+            infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
             caster = inphase;
             inphase = inphase - caster;
             /* routphase is now the limit */
@@ -94,9 +93,8 @@ static t_int *vosim_perform(t_int *w) {
                 curdec *= shadylib_min(routphase/phsinc, 1.f);
             }
          } else if (outfreq == 0.f || curdec == 0.f || outfreq == infreq) {
-            phsinc = shadylib_max(*in, 0.f);
-            outfreq = phsinc*conv;
-            infreq = shadylib_max(phsinc, *cen)*conv;
+            outfreq = shadylib_clamp(*in * conv, 0.f, 0.5f);
+            infreq = shadylib_clamp(*cen * conv, outfreq, 0.5f);
         }
         *out++ = readtab(inphase*(SINSQRSIZE - 1))*curdec;
         outphase += outfreq;

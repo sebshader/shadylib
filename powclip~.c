@@ -80,15 +80,13 @@ static inline t_sample powclip_calculate (t_sample in1, double in2) {
         val = base_table[readpoint++];
     #ifdef FP_FAST_FMAF
         return shadylib_copysign(fmaf(fred, (base_table[readpoint] - val), val), in1);
-    } else {
-        return shadylib_copysign(fmaf(-in2, pow(absin1, 1.0/in2), absin1)/(1 - in2), in1);
-    }
     #else
         return shadylib_copysign(val + (base_table[readpoint] - val)*fred, in1);
+    #endif
     } else {
+        /* stay in double: this difference cancels when in2 is close to 1 */
         return shadylib_copysign((absin1 - in2*pow(absin1, 1.0/in2))/(1. - in2), in1);
     }
-    #endif
 }
 
 t_int *powclip_perform(t_int *w)
@@ -135,12 +133,7 @@ t_int *scalarpowclip_perform(t_int *w)
         while (n--) {
             tin = *in++;
             abstin = shadylib_min(shadylib_pdfloat_abs(tin), 1.f);
-            #ifdef FP_FAST_FMAF
-            *out++ = shadylib_copysign(fmaf(-f, pow(abstin, finverse), abstin)/(1.0 - f),
-                tin);
-            #else
             *out++ = shadylib_copysign((abstin - f*pow(abstin, finverse))/(1.0 - f), tin);
-            #endif
         }
     }
     return (w+5);

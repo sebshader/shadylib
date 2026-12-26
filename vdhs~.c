@@ -160,6 +160,16 @@ static t_int *sigvdhs_perform_hs(t_int *w)
     return (w+6);
 }
 
+static t_int *sigvdhs_perform(t_int *w)
+{
+    t_sigvdhs *x = (t_sigvdhs *)(w[4]);
+    switch((int)x->x_mode) {
+        case 2: return sigvdhs_perform_no(w);
+        case 1: return sigvdhs_perform_lin(w);
+        default: return sigvdhs_perform_hs(w);
+    }
+}
+
 static void sigvdhs_dsp(t_sigvdhs *x, t_signal **sp)
 {
     t_shadylib_sigdelwritec *delwriter =
@@ -168,23 +178,12 @@ static void sigvdhs_dsp(t_sigvdhs *x, t_signal **sp)
     x->x_n = sp[0]->s_n;
     if (delwriter)
     {
-        t_perfroutine modefn;
-        switch((int)x->x_mode) {
-            case 2:
-                modefn = sigvdhs_perform_no;
-                break;
-            case 1:
-                modefn = sigvdhs_perform_lin;
-                break;
-            default:
-                modefn = sigvdhs_perform_hs;
-        }
         /* no updatesr() but pd doesn't either for vd~/delread4~ ?? */
         shadylib_sigdelwritec_checkvecsize(delwriter, sp[0]->s_n);
         x->x_zerodel = (delwriter->x_sortno == ugen_getsortno() ?
             0 : delwriter->x_vecsize);
         x->x_cspace = &delwriter->x_cspace;
-        dsp_add(modefn, 5,
+        dsp_add(sigvdhs_perform, 5,
             sp[0]->s_vec, sp[1]->s_vec,
                 &x->x_cspace, x, sp[0]->s_n);
     }

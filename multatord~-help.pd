@@ -1,11 +1,11 @@
 #N canvas 0 64 827 530 10;
 #X text 124 165 multiplies signal by 4 \, then adds 5;
 #X text 121 189 multiplies by the 2nd inlet \, then adds 5;
-#X text 26 144 first inlet is frequency;
+#X text 26 144 first inlet is phase;
 #X text 106 214 everything set by signals;
 #X obj 167 334 ./oscope~;
 #X floatatom 391 149 5 0 0 0 - - -;
-#X text 571 215 same as osc~ 440;
+#X text 571 215 100 Hz triangle at half amplitude;
 #X obj 595 151 hradio 15 1 0 4 empty empty empty 0 -8 0 10 -262144
 -1 -1 0;
 #X text 451 107 select wave: 0- sine 1-square 2-triangle 3-sawtooth

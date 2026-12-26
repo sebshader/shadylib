@@ -4,6 +4,9 @@ static t_class *synlets_class;
 static t_class *proxy_class;
 #define MAX_INLET 256
 
+/* x_donecount is the number of inlets that are done (x_done): those that have
+reached their limit, and those with a limit of 0, which are always done */
+
 typedef struct proxy
 {
     t_object obj;
@@ -32,103 +35,97 @@ static void output(t_synlets *x) {
     {
         y = x->x_proxies[i];
         y->x_count = 0;
-        y->x_done = 0;
-        if(!y->x_lim) x->x_donecount++; /* account for 0  as lim */
+        y->x_done = !y->x_lim;
+        x->x_donecount += y->x_done;
         outlet_float(y->f_out, 0.0);
     }
     x->x_count = 0;
-    x->x_done = 0;
-    if(!x->x_lim) x->x_donecount++;
+    x->x_done = !x->x_lim;
+    x->x_donecount += x->x_done;
     outlet_float(x->f_out, 0.0);
     outlet_bang(x->b_out);
 }
 
 static void synlets_bang(t_synlets *x) {
-    int count = x->x_count;
-    count++;
-    if(count >= x->x_lim && !x->x_done) {
-        if(x->x_donecount >= (x->x_ninstance + !x->x_lim)) {
-            output(x);
-            return;
-        } else {
+    int count = x->x_count + 1;
+    if(!x->x_done) {
+        if(count >= x->x_lim) {
+            /* all of the other inlets are done */
+            if(x->x_donecount >= x->x_ninstance) {
+                output(x);
+                return;
+            }
             x->x_done = 1;
-            if(x->x_lim) x->x_donecount++;
+            x->x_donecount++;
         }
+    } else if(!x->x_lim && x->x_donecount > x->x_ninstance) {
+        output(x); /* every inlet is done */
+        return;
     }
     x->x_count = count;
     outlet_float(x->f_out, count);
 }
 
 static void synlets_float(t_synlets *x, t_floatarg in) {
-    int llim = in;
-    if(llim <= x->x_count) {if(!x->x_done) {
-        if (x->x_donecount >= x->x_ninstance) output(x);
-        else {
-            x->x_done = 1;
-            if(x->x_lim) x->x_donecount++;
-        }
-    } } else if (x->x_done) {
-        x->x_done = 0;
-        x->x_donecount--;
+    int done;
+    x->x_lim = in;
+    done = !x->x_lim || x->x_lim <= x->x_count;
+    /* this completes the round if all of the other inlets are done */
+    if(done && !x->x_done && x->x_donecount >= x->x_ninstance) {
+        output(x);
+        return;
     }
-    x->x_lim = llim;
+    x->x_donecount += done - x->x_done;
+    x->x_done = done;
 }
 
 static void synlets_set(t_synlets *x, t_floatarg val) {
-    int intval = val;
-    int llim = x->x_lim;
-    x->x_count = intval;
-    if(llim <= intval) {if(!x->x_done) {
-        x->x_done = 1;
-        x->x_donecount++;
-    } } else if (x->x_done) {
-        x->x_done = 0;
-        x->x_donecount--;
-    }
+    int done;
+    x->x_count = val;
+    done = !x->x_lim || x->x_lim <= x->x_count;
+    x->x_donecount += done - x->x_done;
+    x->x_done = done;
 }
 
 static void proxy_bang(t_proxy *x) {
-    int count = x->x_count;
-    count++;
-    if(count >= x->x_lim && !x->x_done) {
-        if(x->x->x_donecount >= (x->x->x_ninstance + !x->x_lim)) {
-            output(x->x);
-            return;
-        } else {
+    int count = x->x_count + 1;
+    if(!x->x_done) {
+        if(count >= x->x_lim) {
+            /* all of the other inlets are done */
+            if(x->x->x_donecount >= x->x->x_ninstance) {
+                output(x->x);
+                return;
+            }
             x->x_done = 1;
-            if(x->x_lim) x->x->x_donecount++;
+            x->x->x_donecount++;
         }
+    } else if(!x->x_lim && x->x->x_donecount > x->x->x_ninstance) {
+        output(x->x); /* every inlet is done */
+        return;
     }
     x->x_count = count;
     outlet_float(x->f_out, count);
 }
 
 static void proxy_float(t_proxy *x, t_floatarg in) {
-    int llim = in;
-    if(llim <= x->x_count) {if(!x->x_done) {
-        if (x->x->x_donecount >= x->x->x_ninstance) output(x->x);
-        else {
-            x->x_done = 1;
-            if(x->x_lim) x->x->x_donecount++;
-        }
-    } } else if (x->x_done) {
-        x->x_done = 0;
-        x->x->x_donecount--;
+    int done;
+    x->x_lim = in;
+    done = !x->x_lim || x->x_lim <= x->x_count;
+    /* this completes the round if all of the other inlets are done */
+    if(done && !x->x_done && x->x->x_donecount >= x->x->x_ninstance) {
+        output(x->x);
+        return;
     }
-    x->x_lim = llim;
+    x->x->x_donecount += done - x->x_done;
+    x->x_done = done;
 }
 
 static void proxy_set(t_proxy *x, t_floatarg val) {
-    int intval = val;
-    int llim = x->x_lim;
-    x->x_count = intval;
-    if(llim <= intval) {if(!x->x_done) {
-        x->x_done = 1;
-        x->x->x_donecount++;
-    } } else if (x->x_done) {
-        x->x_done = 0;
-        x->x->x_donecount--;
-    }
+    int done;
+    x->x_count = val;
+    done = !x->x_lim || x->x_lim <= x->x_count;
+    x->x->x_donecount += done - x->x_done;
+    x->x_done = done;
 }
 
 static void *synlets_new(t_symbol* SHADYLIB_UNUSED(s), int argc, t_atom *argv)
@@ -139,7 +136,6 @@ static void *synlets_new(t_symbol* SHADYLIB_UNUSED(s), int argc, t_atom *argv)
     x->b_out = outlet_new(&x->x_obj, &s_bang);
     x->x_count = 0;
     x->x_donecount = 0;
-    x->x_done = 0;
     x->f_out = outlet_new(&x->x_obj, &s_float);
     if(argc < 2) {
         x->x_ninstance    = 1;
@@ -152,7 +148,8 @@ static void *synlets_new(t_symbol* SHADYLIB_UNUSED(s), int argc, t_atom *argv)
         if(argc) {
             x->x_lim = atom_getint(argv);
         } else x->x_lim = 1;
-        if(!x->x_lim) x->x_donecount++;
+        x->x_done = !x->x_lim;
+        x->x_donecount += x->x_done;
         inlet_new(&x->x_obj, &(*(x->x_proxies))->obj.ob_pd, 0, 0);
         (*(x->x_proxies))->f_out = outlet_new(&x->x_obj, &s_float);
         return (void *)x;
@@ -161,16 +158,17 @@ static void *synlets_new(t_symbol* SHADYLIB_UNUSED(s), int argc, t_atom *argv)
     x->x_ninstance    = argc;
     x->x_proxies = getbytes(sizeof(t_proxy *) * argc);
     x->x_lim = atom_getint(argv);
-    if(!x->x_lim) x->x_donecount++;
+    x->x_done = !x->x_lim;
+    x->x_donecount += x->x_done;
     for(int i = 0; i < argc; i++)
     {
         iter = (t_proxy *)pd_new(proxy_class);
         x->x_proxies[i] = iter;
         iter->x = x;        /* make x visible to the proxy inlets */
         iter->x_lim = atom_getint(argv+i+1);
-        if(!iter->x_lim) x->x_donecount++;
         iter->x_count = 0;
-        iter->x_done = 0;
+        iter->x_done = !iter->x_lim;
+        x->x_donecount += iter->x_done;
             /* the inlet we're going to create belongs to the object
                't_prepender' but the destination is the instance 'i'
                of the proxy class 't_proxy'                           */

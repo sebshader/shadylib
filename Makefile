@@ -50,6 +50,11 @@ endif
 PDLIBBUILDER_DIR=pd-lib-builder/
 include $(PDLIBBUILDER_DIR)/Makefile.pdlibbuilder
 
+# pd-lib-builder builds with -ffast-math, which lets the compiler assume that
+# there is no NaN or infinity and drop tests for them. Pd turns that part off,
+# and so do we. The flag only works after -ffast-math, hence after the include.
+c.flags += -fno-finite-math-only
+
 install: install-examples
 
 install-examples: all
