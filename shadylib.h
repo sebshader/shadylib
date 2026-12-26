@@ -127,6 +127,7 @@ typedef struct _shadylib_sigdelwritec
     int x_rsortno;  /* DSP sort # for first delread or write in chain */
     int x_vecsize;  /* vector size for delread~ to use */
     t_float x_sr;   /* sample rate to size the delay line for */
+    int x_order;    /* from shadylib_dsporder(), when last put on chain */
     t_float x_f;
 } t_shadylib_sigdelwritec;
 
@@ -137,6 +138,13 @@ then sizes the line */
 INTERN void shadylib_sigdelwritec_check(t_shadylib_sigdelwritec *x, int vecsize,
     t_float sr);
 INTERN void shadylib_sigdelwritec_update(t_shadylib_sigdelwritec *x);
+/* the order in which delay objects are put on the DSP chain: call setup once,
+then dsporder from each "dsp" method */
+INTERN void shadylib_dsporder_setup(void);
+INTERN int shadylib_dsporder(void);
+/* for a reader with the given place in the chain and block size */
+INTERN int shadylib_sigdelwritec_zerodel(t_shadylib_sigdelwritec *x, int order,
+    int vecsize);
 #define SHADYLIB_XTRASAMPS 4
 #define SHADYLIB_SAMPBLK 4
 /* room in a delay line past the longest delay, for the older points that vdhs~

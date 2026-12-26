@@ -11,6 +11,7 @@ typedef struct _sigvdhs
     t_float x_sr;       /* samples per msec */
     t_float x_n;
     int x_zerodel;      /* 0 or vecsize depending on read/write order */
+    int x_order;        /* from shadylib_dsporder() */
     t_shadylib_delwritectl *x_cspace; /* pointer to the current delwritec~ ctl*/
     t_float x_mode;            /* which kind of interpolation? */
     t_float x_f;
@@ -27,6 +28,8 @@ static void *sigvdhs_new(t_symbol *s, t_floatarg mode)
     x->x_sr = 1.f;
     x->x_n = 1;
     x->x_zerodel = 0;
+    x->x_order = 0;
+    x->x_cspace = 0;
     outlet_new(&x->x_obj, &s_signal);
     x->x_f = 0.f;
     return (x);
@@ -41,8 +44,8 @@ static void sigvdhs_set(t_sigvdhs *x, t_symbol *s) {
         if(pd_getdspstate()) {
             shadylib_sigdelwritec_check(delwriter, x->x_n, x->x_sr*1000.f);
             shadylib_sigdelwritec_update(delwriter);
-            x->x_zerodel = (delwriter->x_sortno == ugen_getsortno() ?
-                0 : delwriter->x_vecsize);
+            x->x_zerodel = shadylib_sigdelwritec_zerodel(delwriter,
+                x->x_order, x->x_n);
             x->x_cspace = &delwriter->x_cspace;
         }
     } else if (*x->x_sym->s_name)
@@ -164,6 +167,14 @@ static t_int *sigvdhs_perform_hs(t_int *w)
 static t_int *sigvdhs_perform(t_int *w)
 {
     t_sigvdhs *x = (t_sigvdhs *)(w[4]);
+    if (!*(t_shadylib_delwritectl **)(w[3])) /* no delay line yet */
+    {
+        t_sample *out = (t_sample *)(w[2]);
+        int n = (int)(w[5]);
+        while (n--)
+            *out++ = 0;
+        return (w+6);
+    }
     switch((int)x->x_mode) {
         case 2: return sigvdhs_perform_no(w);
         case 1: return sigvdhs_perform_lin(w);
@@ -177,27 +188,25 @@ static void sigvdhs_dsp(t_sigvdhs *x, t_signal **sp)
         (t_shadylib_sigdelwritec *)pd_findbyclass(x->x_sym, shadylib_sigdelwritec_class);
     x->x_sr = sp[0]->s_sr * 0.001;
     x->x_n = sp[0]->s_n;
+    x->x_order = shadylib_dsporder();
+    x->x_cspace = 0;
     if (delwriter)
     {
         shadylib_sigdelwritec_check(delwriter, sp[0]->s_n, sp[0]->s_sr);
         shadylib_sigdelwritec_update(delwriter);
-        x->x_zerodel = (delwriter->x_sortno == ugen_getsortno() ?
-            0 : delwriter->x_vecsize);
+        x->x_zerodel = shadylib_sigdelwritec_zerodel(delwriter, x->x_order,
+            x->x_n);
         x->x_cspace = &delwriter->x_cspace;
-        dsp_add(sigvdhs_perform, 5,
-            sp[0]->s_vec, sp[1]->s_vec,
-                &x->x_cspace, x, sp[0]->s_n);
     }
-    else
-    {
-        if (*x->x_sym->s_name)
-            pd_error(x, "vdhs~: %s: no such delwritec~", x->x_sym->s_name);
-        dsp_add_zero(sp[1]->s_vec, sp[0]->s_n);
-    }
+    else if (*x->x_sym->s_name)
+        pd_error(x, "vdhs~: %s: no such delwritec~", x->x_sym->s_name);
+    dsp_add(sigvdhs_perform, 5,
+        sp[0]->s_vec, sp[1]->s_vec, &x->x_cspace, x, sp[0]->s_n);
 }
 
 void vdhs_tilde_setup(void)
 {
+    shadylib_dsporder_setup();
     sigvdhs_class = class_new(gensym("vdhs~"), (t_newmethod)sigvdhs_new, 0,
         sizeof(t_sigvdhs), 0, A_DEFSYM, A_DEFFLOAT, 0);
     class_addmethod(sigvdhs_class, (t_method)sigvdhs_dsp, gensym("dsp"), A_CANT, 0);

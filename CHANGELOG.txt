@@ -62,6 +62,13 @@ Fixed
   64 cycles
 - siglinterp~, moop~: a read position between -1 and 0 overshot the first
   value instead of holding it
+- delreadc~, vdhs~: after a "set" with DSP on, the delay could be one block
+  too long
+- delreadc~, vdhs~: created with the name of a delwritec~ that did not exist
+  yet, stayed silent after "set" until DSP was restarted
+- delreadc~, vdhs~: with several readers running before their delwritec~, one
+  with a smaller block than another got too short a delay. Each now compensates
+  for its own block.
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization

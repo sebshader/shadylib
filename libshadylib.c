@@ -230,6 +230,52 @@ INTERN void shadylib_sigdelwritec_check(t_shadylib_sigdelwritec *x, int vecsize,
     }
 }
 
+/* Pd instances each have their own DSP chain, and their own symbols: keep the
+count in an object bound to a symbol, so there's one for each instance */
+typedef struct _shadylib_order
+{
+    t_pd o_pd;
+    int o_sortno;   /* DSP sort number the count is for */
+    int o_count;
+} t_shadylib_order;
+
+static t_class *shadylib_order_class;
+
+INTERN void shadylib_dsporder_setup(void)
+{
+    if (!shadylib_order_class)
+        shadylib_order_class = class_new(gensym("shadylib order"), 0, 0,
+            sizeof(t_shadylib_order), CLASS_PD, 0);
+}
+
+INTERN int shadylib_dsporder(void)
+{
+    t_symbol *s = gensym("#shadylib_order");
+    t_shadylib_order *x =
+        (t_shadylib_order *)pd_findbyclass(s, shadylib_order_class);
+    if (!x) {
+        x = (t_shadylib_order *)pd_new(shadylib_order_class);
+        pd_bind(&x->o_pd, s); /* never unbound */
+    }
+        /* start over with each sort, so the count stays small */
+    if (x->o_sortno != ugen_getsortno())
+    {
+        x->o_sortno = ugen_getsortno();
+        x->o_count = 0;
+    }
+    return x->o_count++;
+}
+
+    /* 0 if the delwritec~ runs before the reader, else the reader's vector
+    size. Works both while the chain is being built and afterwards, so that
+    "set" gives the same delay as naming the line from the start */
+INTERN int shadylib_sigdelwritec_zerodel(t_shadylib_sigdelwritec *x, int order,
+    int vecsize)
+{
+    return (x->x_sortno == ugen_getsortno() && x->x_order < order ?
+        0 : vecsize);
+}
+
 INTERN void shadylib_checkalign(void) {
     union shadylib_tabfudge tf;
     if(aligned) return;
