@@ -69,7 +69,8 @@ static t_int *tabread4hs_tilde_perform(t_int *w) {
 
     maxindex = x->x_npoints - 3;
 
-    if (!buf) goto zero;
+    /* the 4-point interpolation needs at least 4 points */
+    if (!buf || maxindex < 1) goto zero;
 
 #if 0       /* test for spam -- I'm not ready to deal with this */
     for (i = 0,  xmax = 0, xmin = maxindex,  fp = in1; i < n; i++,  fp++)
@@ -151,7 +152,7 @@ void tabread4hs_tilde_setup(void) {
         sizeof(t_tabread4hs_tilde), 0, A_DEFSYM, 0);
     CLASS_MAINSIGNALIN(tabread4hs_tilde_class, t_tabread4hs_tilde, x_f);
     class_addmethod(tabread4hs_tilde_class, (t_method)tabread4hs_tilde_dsp,
-        gensym("dsp"), 0);
+        gensym("dsp"), A_CANT, 0);
     class_addmethod(tabread4hs_tilde_class, (t_method)tabread4hs_tilde_set,
         gensym("set"), A_SYMBOL, 0);
 }

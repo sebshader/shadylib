@@ -2,12 +2,6 @@
 
 static t_class *scalarrover_class;
 
-typedef struct _rover
-{
-    t_object x_obj;
-    t_float x_f;
-} t_rover;
-
 typedef struct _scalarrover
 {
     t_object x_obj;
@@ -48,7 +42,7 @@ static void scalarrover_dsp(t_scalarrover *x, t_signal **sp)
 void rover_tilde_setup(void)
 {
     scalarrover_class = class_new(gensym("rover~"), (t_newmethod)rover_new, 0,
-        sizeof(t_rover), 0, A_DEFFLOAT, 0);
+        sizeof(t_scalarrover), 0, A_DEFFLOAT, 0);
     CLASS_MAINSIGNALIN(scalarrover_class, t_scalarrover, x_f);
     class_addmethod(scalarrover_class, (t_method)scalarrover_dsp,
         gensym("dsp"), A_CANT, 0);

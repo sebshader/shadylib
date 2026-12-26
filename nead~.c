@@ -175,19 +175,14 @@ t_int *nead_perform(t_int *w)
 void nead_dsp(t_nead *x, t_signal **sp)
 {
     if(sp[0]->s_sr != x->x_sr) {/*need to recalculate everything*/
-        t_shadylib_stage thistage;
         double factor = sp[0]->s_sr/(double)x->x_sr;
         x->x_sr = sp[0]->s_sr;
-        thistage = x->x_ctl.c_attack;
-        thistage.nsamp *= factor;
-        thistage.op = pow(thistage.op, 1.0/factor);
-        thistage.base = (1 - thistage.op)/(1 - thistage.lin);
-        x->x_ctl.c_attack = thistage;
-        thistage = x->x_ctl.c_decay;
-        thistage.nsamp *= factor;
-        thistage.op = pow(thistage.op, 1.0/factor);
-        thistage.base = thistage.lin*(1 - thistage.op)/(1 - thistage.lin);
-        x->x_ctl.c_decay = thistage;
+        x->x_ctl.c_attack.nsamp =
+            shadylib_max(1, x->x_ctl.c_attack.nsamp * factor);
+        x->x_ctl.c_decay.nsamp =
+            shadylib_max(1, x->x_ctl.c_decay.nsamp * factor);
+        shadylib_ms2axfade(&(x->x_ctl.c_attack));
+        shadylib_ms2rxfade(&(x->x_ctl.c_decay));
     }
     dsp_add(nead_perform, 3, &x->x_ctl, sp[0]->s_n, sp[0]->s_vec);
 }

@@ -101,7 +101,10 @@ static void moop_tilde_set(t_moop *x, t_symbol *s) {
         pd_error(x, "%s: bad template for moop~", x->x_arrayname->s_name);
         x->x_buf.x_vec = 0;
     } else {
+        /* the 4-point interpolation needs at least 4 points */
+        if (points < 4) x->x_buf.x_vec = 0;
         x->x_buf.x_npoints = points - 4;
+        /* also when too short, so that resizing it restarts DSP */
         garray_usedindsp(a);
     }
 }

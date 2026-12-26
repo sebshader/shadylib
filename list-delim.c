@@ -41,6 +41,8 @@ static void list_delim_list(t_list_delim *x, t_symbol* s,
                     if(outv[j].a_type == A_SYMBOL) {
                         const char *against = atom_getsymbol(outv+j)->s_name;
                         size_t alength = strlen(against);
+                        /* an empty delimiter or symbol has nothing to strip */
+                        if (!strlength || !alength) goto cont;
                         for(size_t k = 0; k < alength; k += strlength)
                             if (strncmp(c->s_name, against + k, strlength) != 0) goto cont;
                         strncpy(namebuf, against+strlength, MAXPDSTRING);
@@ -68,6 +70,7 @@ static void list_delim_list(t_list_delim *x, t_symbol* s,
             if(outv[j].a_type == A_SYMBOL) {
                 const char *against = atom_getsymbol(outv+j)->s_name;
                 size_t alength = strlen(against);
+                if (!strlength || !alength) goto cont2;
                 for(size_t k = 0; k < alength; k += strlength)
                     if (strncmp(c->s_name, against + k, strlength) != 0)
                         goto cont2;

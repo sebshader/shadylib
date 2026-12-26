@@ -188,8 +188,12 @@ static void sigvdhs_dsp(t_sigvdhs *x, t_signal **sp)
             sp[0]->s_vec, sp[1]->s_vec,
                 &x->x_cspace, x, sp[0]->s_n);
     }
-    else if (*x->x_sym->s_name)
-        pd_error(x, "vdhs~: %s: no such delwritec~", x->x_sym->s_name);
+    else
+    {
+        if (*x->x_sym->s_name)
+            pd_error(x, "vdhs~: %s: no such delwritec~", x->x_sym->s_name);
+        dsp_add_zero(sp[1]->s_vec, sp[0]->s_n);
+    }
 }
 
 void vdhs_tilde_setup(void)

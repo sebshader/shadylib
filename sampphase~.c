@@ -35,12 +35,12 @@ static t_int *sampphase_perform(t_int *w)
     t_sample *out1 = (t_sample *)(w[3]);
     t_sample *out2 = (t_sample *)(w[4]);
     int n = (int)(w[5]);
-    int bool = x->x_samptrue;
+    int hold = x->x_samptrue; /* "bool" is a keyword in C23 */
     union shadylib_tabfudge tf;
     tf.tf_d = x->x_phase + (double)SHADYLIB_UNITBIT32;
     float conv = x->x_conv;
 
-    if (bool) {
+    if (hold) {
         t_sample samp = x->x_held;
         while (n--) {
             if ((*in != 0.f && samp == 0.f) ||\

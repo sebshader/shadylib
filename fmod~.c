@@ -27,7 +27,8 @@ static t_int *sigfmod_perform(t_int *w)
     float f = *(float *)(w[2]);
     t_sample *out = (t_sample *)(w[3]);
     int n = (int)(w[4]);
-    //if(f == 0) f = 1;
+    /* as with the creation argument (and [mod]), 0 means 1, not NaN */
+    if(f == 0.f) f = 1.f;
     while (n--)
     {
         *out++ = fmodf(*in++, f);

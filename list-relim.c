@@ -33,6 +33,8 @@ static void list_relim_list(t_list_relim *x, t_symbol* s,
         if(outv[i].a_type == A_SYMBOL) {
             const char *against = atom_getsymbol(outv+i)->s_name;
             size_t alength = strlen(against);
+            /* an empty delimiter adds nothing */
+            if (!strlength) goto cont;
             for(size_t k = 0; k < alength; k += strlength)
                 if (strncmp(c->s_name, against + k, strlength) != 0) goto cont;
             strncpy(namebuf+strlength, against, strdiff);
@@ -60,6 +62,7 @@ static void list_relim_anything(t_list_relim *x, t_symbol *s,
         if(outv[i].a_type == A_SYMBOL) {
             against = atom_getsymbol(outv+i)->s_name;
             alength = strlen(against);
+            if (!strlength) goto cont;
             for(size_t k = 0; k < alength; k += strlength)
                 if (strncmp(c->s_name, against + k, strlength) != 0)
                     goto cont;
@@ -70,6 +73,7 @@ static void list_relim_anything(t_list_relim *x, t_symbol *s,
     }
     against = s->s_name;
     alength = strlen(against);
+    if (!strlength) goto send;
     for(size_t k = 0; k < alength; k += strlength)
         if (strncmp(c->s_name, against + k, strlength) != 0)
             goto send;

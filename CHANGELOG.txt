@@ -11,6 +11,21 @@ The first version with LLM-assisted code.
 Changed
 - deken packages: sources are in a separate "Sources" package, and binary
   packages hold only what "make install" installs
+- fmod~: a divisor of 0 from the right inlet counts as 1, as the creation
+  argument does, instead of giving NaN
+
+Fixed
+- list-delim, list-relim: Pd froze on a symbol if there was no delimiter
+- list-delim: read past the end of an empty symbol
+- tabread4hs~: a "dsp" message crashed Pd
+- tabread4hs~, moop~: read outside arrays of fewer than 4 points
+- neadsr~, nead~, near~: after a sample rate change (e.g. upsampling with
+  block~), curved releases never reached 0 and linear stages were instant or
+  NaN
+- vdhs~, delreadc~: output leftover signal instead of silence if the
+  delwritec~ did not exist
+- rover~: allocated too little memory on 32-bit systems
+- sampphase~: did not compile as C23
 
 
 3.0.0 (2026-12-25)

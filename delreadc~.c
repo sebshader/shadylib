@@ -100,8 +100,12 @@ static void sigdelreadc_dsp(t_sigdelreadc *x, t_signal **sp)
         dsp_add(sigdelreadc_perform, 4,
             sp[0]->s_vec, &x->x_cspace, &x->x_delsamps, sp[0]->s_n);
     }
-    else if (*x->x_sym->s_name)
-        pd_error(x, "delreadc~: %s: no such delwritec~", x->x_sym->s_name);
+    else
+    {
+        if (*x->x_sym->s_name)
+            pd_error(x, "delreadc~: %s: no such delwritec~", x->x_sym->s_name);
+        dsp_add_zero(sp[0]->s_vec, sp[0]->s_n);
+    }
 }
 
 void delreadc_tilde_setup(void)
