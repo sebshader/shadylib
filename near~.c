@@ -22,8 +22,8 @@
 typedef struct nearctl {
     t_shadylib_stage c_attack;
     t_shadylib_stage c_release;
-    t_sample c_state;
-    t_sample c_linr; //holds the state to release from
+    double c_state;
+    double c_linr; //holds the state to release from
     int c_target;
 } t_nearctl;
 
@@ -123,7 +123,7 @@ t_int *near_perform(t_int *w)
 {
     t_float *out = (t_float *)(w[3]);
     t_nearctl *ctl = (t_nearctl *)(w[1]);
-    t_float state = ctl->c_state;
+    double state = ctl->c_state;
     char target = ctl->c_target;
     int n = (int)(w[2]);
     t_shadylib_stage stage;
@@ -135,8 +135,8 @@ t_int *near_perform(t_int *w)
             stage.base = ctl->c_linr;
             while(n--){
                 *out++ = state;
-                #ifdef FP_FAST_FMAF
-                state = fmaf(state, stage.op, stage.base);
+                #ifdef FP_FAST_FMA
+                state = fma(state, stage.op, stage.base);
                 #else
                 state = state*stage.op + stage.base;
                 #endif
@@ -152,8 +152,8 @@ t_int *near_perform(t_int *w)
         if(state == 1.f) while(n--) *out++ = 1.f;
         else while(n--){
                 *out++ = state;
-                #ifdef FP_FAST_FMAF
-                state = fmaf(state, stage.op, stage.base);
+                #ifdef FP_FAST_FMA
+                state = fma(state, stage.op, stage.base);
                 #else
                 state = state*stage.op + stage.base;
                 #endif
@@ -164,7 +164,8 @@ t_int *near_perform(t_int *w)
             }
     }
     /* save state */
-    ctl->c_state = SHADYLIB_IS_NOT_DENORMAL(state)*state;
+    /* flush once the output, a float, would be denormal */
+    ctl->c_state = SHADYLIB_IS_NOT_DENORMAL((t_float)state)*state;
     ctl->c_target = target;
     return (w+4);
 }

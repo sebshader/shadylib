@@ -200,10 +200,12 @@ INTERN void shadylib_checkalign(void);
 #define SHADYLIB_ENVELOPE_RANGE 0.001
 #define SHADYLIB_ENVELOPE_MAX   (1.0 - SHADYLIB_ENVELOPE_RANGE)
 
+/* op, base and the envelope level are double: in single precision, long
+envelopes and curves close to linear stall or take the wrong time */
 typedef struct _shadylib_stage {
     t_float lin; // 0.001 for fully exponential (60 db), 1.0 for fully linear
-    t_float op;  // geometric multiplier or linear subtraction (if lin == 1.0)
-    t_float base;// addition for each stage
+    double op;   // geometric multiplier or linear subtraction (if lin == 1.0)
+    double base; // addition for each stage
     t_int nsamp; // # of samples in stage
 } t_shadylib_stage;
 

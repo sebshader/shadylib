@@ -41,6 +41,8 @@ Fixed
   bang could stop firing
 - synlets: a bang on an inlet with a limit of 0 now always sends the completion
   bang if every inlet is done, not only the first time
+- near~, nead~, neadsr~: long envelopes, and curves close to linear, could
+  stop short (nead~ then never decayed) or take the wrong time
 - voisim~: an infinite or huge center frequency could crash Pd
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted

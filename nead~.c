@@ -22,8 +22,8 @@
 typedef struct neadctl {
     t_shadylib_stage c_attack;
     t_shadylib_stage c_decay;
-    t_sample c_linr; //holds the state to release from
-    t_sample c_state;
+    double c_linr; //holds the state to release from
+    double c_state;
     int c_target;
 } t_neadctl;
 
@@ -122,7 +122,7 @@ t_int *nead_perform(t_int *w)
 {
     t_sample *out = (t_float *)(w[3]);
     t_neadctl *ctl = (t_neadctl *)(w[1]);
-    t_sample state = ctl->c_state;
+    double state = ctl->c_state;
     int n = (int)(w[2]);
     int target = ctl->c_target;
     t_shadylib_stage stage;
@@ -132,8 +132,8 @@ t_int *nead_perform(t_int *w)
         while(n){
             n--;/*put inside of while so n != -1*/
             *out++ = state;
-            #ifdef FP_FAST_FMAF
-            state = fmaf(state, stage.op, stage.base);
+            #ifdef FP_FAST_FMA
+            state = fma(state, stage.op, stage.base);
             #else
             state = state*stage.op + stage.base;
             #endif
@@ -153,8 +153,8 @@ t_int *nead_perform(t_int *w)
             stage.base = ctl->c_linr;
             while(n--){
                 *out++ = state;
-                #ifdef FP_FAST_FMAF
-                state = fmaf(state, stage.op, stage.base);
+                #ifdef FP_FAST_FMA
+                state = fma(state, stage.op, stage.base);
                 #else
                 state = state*stage.op + stage.base;
                 #endif
@@ -167,7 +167,8 @@ t_int *nead_perform(t_int *w)
     }
     /* save state */
 
-    ctl->c_state = SHADYLIB_IS_NOT_DENORMAL(state)*state;
+    /* flush once the output, a float, would be denormal */
+    ctl->c_state = SHADYLIB_IS_NOT_DENORMAL((t_float)state)*state;
     ctl->c_target = target;
     return (w+4);
 }
