@@ -23,7 +23,8 @@ static inline float ritoflt(unsigned int toflt) {
 }
 
 static void dsrand_seed(t_dsrand *x, t_floatarg seed) {
-    unsigned int modman = seed;
+    /* via a signed type: a negative float to unsigned differs between CPUs */
+    unsigned int modman = (long long)seed;
     x->x_state = modman &(m - 1);
 }
 

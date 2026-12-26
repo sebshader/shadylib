@@ -25,7 +25,8 @@ static int percents_makeseed(void) {
 }
 
 static void percents_seed(t_percents *x, t_floatarg seed) {
-    unsigned int modman = seed;
+    /* via a signed type: a negative float to unsigned differs between CPUs */
+    unsigned int modman = (long long)seed;
     x->x_state = modman&(m - 1);
 }
 

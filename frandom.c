@@ -12,7 +12,8 @@ typedef struct _frandom {
 } t_frandom;
 
 static void frandom_seed(t_frandom *x, t_floatarg seed) {
-    unsigned int modman = seed;
+    /* via a signed type: a negative float to unsigned differs between CPUs */
+    unsigned int modman = (long long)seed;
     x->x_state = modman&(m - 1);
 }
 

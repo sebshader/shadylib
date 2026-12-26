@@ -85,6 +85,8 @@ Fixed
 - buzz~, bpbuzz~: a "phase" message just below 0 made them read past a table
 - synlets: with a count outlet fed back into an inlet, later rounds could
   complete before every inlet was done
+- dsrand~, frandom, percents: a negative "seed" gave different results on
+  different CPUs. On ARM, where all of them acted as 0, the sequence changes
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization
