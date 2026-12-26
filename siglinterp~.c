@@ -76,12 +76,15 @@ t_int *scalarsiglinterp_perform(t_int *w)
     t_float findex = *(t_float *)(w[2]), frac;
     t_sample *out = (t_sample *)(w[3]), *in1, *in2;
     int n = (int)(w[4]);
-    int index = findex;
-    if (index < 0)
+    int index;
+    /* check the range before converting to an integer, which rounds toward
+    zero */
+    if (!(findex > 0.f))
         index = 0, frac = 0.f;
-    else if (index > x->n_in - 2)
+    else if (findex >= x->n_in - 1)
         index = x->n_in - 2, frac = 1.f;
-    else frac = findex - index;
+    else
+        index = findex, frac = findex - index;
     in1 = x->in[index];
     in2 = x->in[index+1];
     while (n--)
@@ -95,12 +98,15 @@ t_int *scalarsiglinterp_perf8(t_int *w)
     t_float findex = *(t_float *)(w[2]), frac;
     t_sample *out = (t_sample *)(w[3]), *in1, *in2;
     int n = (int)(w[4]);
-    int index = findex;
-    if (index < 0)
+    int index;
+    /* check the range before converting to an integer, which rounds toward
+    zero */
+    if (!(findex > 0.f))
         index = 0, frac = 0.f;
-    else if (index > x->n_in - 2)
+    else if (findex >= x->n_in - 1)
         index = x->n_in - 2, frac = 1.f;
-    else frac = findex - index;
+    else
+        index = findex, frac = findex - index;
     in1 = x->in[index];
     in2 = x->in[index+1];
     for (; n; n -= 8, in1 += 8, in2 += 8, out += 8)
@@ -125,12 +131,12 @@ t_int *siglinterp_perform(t_int *w)
     t_float frac;
     int n = (int)(w[4]), index;
     for (int i = 0; i < n; i++) {
-        index = *findex;
-        if (index < 0)
+        if (!(*findex > 0.f))
             index = 0, frac = 0.f;
-        else if (index > x->n_in - 2)
+        else if (*findex >= x->n_in - 1)
             index = x->n_in - 2, frac = 1.f;
-        else frac = *findex - index;
+        else
+            index = *findex, frac = *findex - index;
         findex++;
         in1 = x->in[index++];
         in2 = x->in[index];

@@ -60,6 +60,8 @@ Fixed
   (750 Hz at block 4096), and after a large "phase" value
 - operatord~, multatord~: the wrong phase for cosine with a phase input beyond
   64 cycles
+- siglinterp~, moop~: a read position between -1 and 0 overshot the first
+  value instead of holding it
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization

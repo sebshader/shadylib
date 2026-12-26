@@ -119,12 +119,14 @@ static t_sample moop_rd(t_moopbuf buf, double findex) {
     t_word *wp;
     double a, b, c, d;
     findex += buf.x_onset;
-    iindex = findex;
-    if (iindex < 0)
+    /* check the range before converting to an integer, which rounds toward
+    zero */
+    if (!(findex > 0.))
         iindex = 0, findex = 0.0;
-    else if (iindex > buf.x_npoints)
+    else if (findex >= buf.x_npoints + 1)
         iindex = buf.x_npoints, findex = 1.;
-    else findex -= iindex;
+    else
+        iindex = findex, findex -= iindex;
     wp = iindex + buf.x_vec;
     a = wp[0].w_float;
     b = wp[1].w_float;
