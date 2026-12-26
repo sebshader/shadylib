@@ -82,6 +82,10 @@ static void moop_range(t_moop *x, t_floatarg range) {
 }
 
 static void moop_period(t_moop *x, t_floatarg period) {
+    if(period == 0.f) { /* stop, as "times 0" does */
+        x->x_num = 0;
+        return;
+    }
     x->x_tperiod = 1000.0/(period*(x->x_tempo));
     x->x_period = x->x_tperiod/x->x_sr;
 }

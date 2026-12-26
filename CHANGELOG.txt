@@ -76,6 +76,8 @@ Fixed
 - list-relim: Pd crashed with a delimiter of 1000 characters or more
 - list-delim, list-relim: very long symbols were cut short, and could be read
   past their end
+- moop~: "period 0" left it stuck; it now stops the loop, as "times 0" does.
+  The "period" message is now in the help patch
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization

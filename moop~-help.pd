@@ -69,6 +69,10 @@ backwards from;
 #X obj 191 273 ./moop~ 44100 0 test;
 #X obj 181 340 ./outputc~;
 #X obj 140 170 ./smoother~ 100;
+#X msg 80 285 period 500;
+#X text 30 308 "period" changes the length of the running loop in ms
+(times tempo) without restarting it. Negative plays backwards \, 0
+stops., f 24;
 #X connect 1 0 47 0;
 #X connect 2 0 47 0;
 #X connect 3 0 47 0;
@@ -99,3 +103,4 @@ backwards from;
 #X connect 47 1 0 0;
 #X connect 47 2 25 0;
 #X connect 49 0 47 0;
+#X connect 50 0 47 0;
