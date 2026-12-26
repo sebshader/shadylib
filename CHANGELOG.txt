@@ -71,6 +71,8 @@ Fixed
   for its own block.
 - rcombf~, realpass~: a NaN on the feedback inlet silenced them until
   "clear", and decaying tails reached denormal numbers
+- list-relim: turned an empty symbol into the delimiter, so that list-delim
+  split there and dropped it
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization
