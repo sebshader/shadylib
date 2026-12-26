@@ -21,6 +21,7 @@ Changed
   in single precision, so powclip~ with a curve between 0 and 1 is less exact
   there than before
 - operator~: the phase no longer drifts slightly from the frequency given
+- sampphase~: much faster while holding its frequency
 - built with -fno-finite-math-only, so that tests for NaN and infinity are not
   optimized away
 - fmod~: a divisor of 0 from the right inlet counts as 1, as the creation
@@ -69,6 +70,8 @@ Fixed
   at once.
 - sampphase~: missed a new frequency if the phase wrapped at the end of a
   block, so at some frequencies (750 Hz at 48 kHz) it never read one again
+- sampphase~: could read a new frequency a sample late when a cycle was a whole
+  number of samples long (1000 Hz at 48 kHz)
 - operator~: the wrong pitch in large blocks, above about 64 cycles per block
   (750 Hz at block 4096), and after a large "phase" value
 - operatord~, multatord~: the wrong phase for cosine with a phase input beyond

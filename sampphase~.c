@@ -5,12 +5,20 @@
 /* -------------------------- sampphase~ ------------------------------ */
 static t_class *sampphase_class;
 
+/* the phase step for a held frequency: a hair longer going up and shorter going
+down, so that rounding doesn't put a wrap on the wrong sample. 0 stays 0 */
+static inline double sampphase_step(t_sample samp, double conv)
+{
+    double inc = samp*conv;
+    return inc + fabs(inc)*1e-10;
+}
+
 typedef struct _sampphase
 {
     t_object x_obj;
     int x_samptrue;
     double x_phase;
-    float x_conv;
+    double x_conv;
     t_sample x_held;
     t_float x_f;      /* scalar frequency */
 } t_sampphase;
@@ -36,24 +44,35 @@ static t_int *sampphase_perform(t_int *w)
     t_sample *out2 = (t_sample *)(w[4]);
     int n = (int)(w[5]);
     int hold = x->x_samptrue; /* "bool" is a keyword in C23 */
-    union shadylib_tabfudge tf;
-    tf.tf_d = x->x_phase + (double)SHADYLIB_UNITBIT32;
-    float conv = x->x_conv;
-
     if (hold) {
         t_sample samp = x->x_held;
-        while (n--) {
-            if ((*in != 0.f && samp == 0.f) ||\
-                 (tf.tf_i[SHADYLIB_HIOFFSET] != SHADYLIB_NORMHIPART)) samp = *in;
-            in++;
-            tf.tf_i[SHADYLIB_HIOFFSET] = SHADYLIB_NORMHIPART;
-            *out1++ = tf.tf_d - SHADYLIB_UNITBIT32;
-            *out2++ = samp;
-            tf.tf_d += samp * conv;
+        double phase = x->x_phase, conv = x->x_conv;
+        double inc = sampphase_step(samp, conv);
+        int i;
+        for (i = 0; i < n; i++) {
+            t_sample freq = in[i];
+            int wrapped = !(phase >= 0 && phase < 1);
+            if (__builtin_expect(wrapped || (samp == 0.f && freq != 0.f), 0)) {
+                if (wrapped) {
+                    phase -= floor(phase);
+                    /* NaN, or a tiny negative phase rounded up to 1 */
+                    if (!(phase < 1)) phase = 0;
+                }
+                samp = freq;
+                inc = sampphase_step(samp, conv);
+            }
+            out1[i] = phase;
+            out2[i] = samp;
+            phase += inc;
         }
         x->x_held = samp;
+        /* a wrap made by the last sample stays in the phase, for the next block */
+        x->x_phase = phase;
     } else {
-        double dphase = tf.tf_d;
+        union shadylib_tabfudge tf;
+        float conv = x->x_conv;
+        double dphase = x->x_phase + (double)SHADYLIB_UNITBIT32;
+        tf.tf_d = dphase;
         while (n--) {
             tf.tf_i[SHADYLIB_HIOFFSET] = SHADYLIB_NORMHIPART;
             dphase += *in * conv;
@@ -62,10 +81,8 @@ static t_int *sampphase_perform(t_int *w)
             tf.tf_d = dphase;
         }
         tf.tf_i[SHADYLIB_HIOFFSET] = SHADYLIB_NORMHIPART;
+        x->x_phase = tf.tf_d - SHADYLIB_UNITBIT32;
     }
-    /* when holding, leave a wrap made by the last sample in the saved phase,
-    for the next block to see */
-    x->x_phase = tf.tf_d - SHADYLIB_UNITBIT32;
     return (w+6);
 }
 
