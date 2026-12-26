@@ -47,7 +47,8 @@ to 1 if the second argument isn't there.;
 tabread4~ should be;
 #X msg 219 141 times -12.5 8000;
 #X text 470 152 if the second argument is not a float then moop~ will
-infinitely repeat;
+infinitely repeat. A stopped loop starts from the beginning \, a running
+one carries on;
 #X msg 435 83 tempo 1;
 #X floatatom 644 93 5 0 0 0 - - -;
 #X obj 612 72 mstof;

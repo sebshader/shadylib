@@ -64,6 +64,10 @@ static void moop_time(t_moop *x, t_symbol* SHADYLIB_UNUSED(s), int argc, t_atom 
                     x->x_num = num;
                 }
             } else {
+                if(!x->x_num) { /* stopped: start from the beginning */
+                    x->x_phase = 0.0;
+                    x->x_sample = (time < 0.f) ? x->x_range : 0.0;
+                }
                 x->x_inf = 1;
                 x->x_num = 1;
             }

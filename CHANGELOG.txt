@@ -78,6 +78,8 @@ Fixed
   past their end
 - moop~: "period 0" left it stuck; it now stops the loop, as "times 0" does.
   The "period" message is now in the help patch
+- moop~: "times" with a symbol as second argument did not start a stopped
+  loop from the beginning
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization
