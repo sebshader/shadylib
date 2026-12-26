@@ -73,6 +73,9 @@ Fixed
   "clear", and decaying tails reached denormal numbers
 - list-relim: turned an empty symbol into the delimiter, so that list-delim
   split there and dropped it
+- list-relim: Pd crashed with a delimiter of 1000 characters or more
+- list-delim, list-relim: very long symbols were cut short, and could be read
+  past their end
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization

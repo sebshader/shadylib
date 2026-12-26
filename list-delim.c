@@ -29,7 +29,6 @@ static void list_delim_list(t_list_delim *x, t_symbol* s,
 {
     t_symbol *c = x->x_s;
     size_t strlength = strlen(c->s_name);
-    char namebuf[MAXPDSTRING + 1];
     t_atom *outv;
     int outc = 0, firstindex = 0, i, firstpass = 0;
     for(i = 0; i < argc; i++){
@@ -45,8 +44,7 @@ static void list_delim_list(t_list_delim *x, t_symbol* s,
                         if (!strlength || !alength) goto cont;
                         for(size_t k = 0; k < alength; k += strlength)
                             if (strncmp(c->s_name, against + k, strlength) != 0) goto cont;
-                        strncpy(namebuf, against+strlength, MAXPDSTRING);
-                        outv[j].a_w.w_symbol = gensym(namebuf);
+                        outv[j].a_w.w_symbol = gensym(against+strlength);
                     }
                 cont:;
                 }
@@ -74,8 +72,7 @@ static void list_delim_list(t_list_delim *x, t_symbol* s,
                 for(size_t k = 0; k < alength; k += strlength)
                     if (strncmp(c->s_name, against + k, strlength) != 0)
                         goto cont2;
-                strncpy(namebuf, against+strlength, MAXPDSTRING);
-                outv[j].a_w.w_symbol = gensym(namebuf);
+                outv[j].a_w.w_symbol = gensym(against+strlength);
             }
         cont2:;
         }
