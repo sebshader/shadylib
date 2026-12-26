@@ -44,6 +44,13 @@ Fixed
 - near~, nead~, neadsr~: long envelopes, and curves close to linear, could
   stop short (nead~ then never decayed) or take the wrong time
 - voisim~: an infinite or huge center frequency could crash Pd
+- bpbuzz~: modulating the pulse width, with "phase" messages or at high
+  frequencies, could break it until recreated, with huge output on x86. A
+  "phase" message now also finishes a change of pulse width in progress.
+- delreadc~, vdhs~: read outside the delay line with blocks larger than 64,
+  and delreadc~ also in upsampled subpatches. Blocks larger than 64 no longer
+  shorten the longest delay.
+- vdhs~: the longest delay was one sample short of the line length
 - powclip~: on ARM, lost precision with a curve close to 1
 - vdhs~: a new interpolation type only took effect when DSP restarted
 - frandom, dsrand~, percents: did not load if built without optimization

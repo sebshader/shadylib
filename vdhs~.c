@@ -39,7 +39,8 @@ static void sigvdhs_set(t_sigvdhs *x, t_symbol *s) {
     if (delwriter) {
         x->x_sym = s;
         if(pd_getdspstate()) {
-            shadylib_sigdelwritec_checkvecsize(delwriter, x->x_n);
+            shadylib_sigdelwritec_check(delwriter, x->x_n, x->x_sr*1000.f);
+            shadylib_sigdelwritec_update(delwriter);
             x->x_zerodel = (delwriter->x_sortno == ugen_getsortno() ?
                 0 : delwriter->x_vecsize);
             x->x_cspace = &delwriter->x_cspace;
@@ -57,7 +58,7 @@ static t_int *sigvdhs_perform_no(t_int *w)
     int n = (int)(w[5]);
 
     int nsamps = ctl->c_n;
-    int limit = nsamps - n - 1;
+    int limit = nsamps - n - SHADYLIB_INTERPSAMPS;
     t_sample *vp = ctl->c_vec, *bp, *wp = vp + ctl->c_phase;
     t_sample zerodel = x->x_zerodel;
     int idelsamps;
@@ -84,7 +85,7 @@ static t_int *sigvdhs_perform_lin(t_int *w)
     int n = (int)(w[5]);
 
     int nsamps = ctl->c_n;
-    t_sample limit = nsamps - n - 1;
+    t_sample limit = nsamps - n - SHADYLIB_INTERPSAMPS;
     t_sample fn = n-1;
     t_sample *vp = ctl->c_vec, *bp, *wp = vp + ctl->c_phase;
     t_sample zerodel = x->x_zerodel;
@@ -122,7 +123,7 @@ static t_int *sigvdhs_perform_hs(t_int *w)
     int n = (int)(w[5]);
 
     int nsamps = ctl->c_n;
-    t_sample limit = nsamps - n - 1;
+    t_sample limit = nsamps - n - SHADYLIB_INTERPSAMPS;
     t_sample fn = n-1;
     t_sample *vp = ctl->c_vec, *bp, *wp = vp + ctl->c_phase;
     t_sample zerodel = x->x_zerodel;
@@ -178,8 +179,8 @@ static void sigvdhs_dsp(t_sigvdhs *x, t_signal **sp)
     x->x_n = sp[0]->s_n;
     if (delwriter)
     {
-        /* no updatesr() but pd doesn't either for vd~/delread4~ ?? */
-        shadylib_sigdelwritec_checkvecsize(delwriter, sp[0]->s_n);
+        shadylib_sigdelwritec_check(delwriter, sp[0]->s_n, sp[0]->s_sr);
+        shadylib_sigdelwritec_update(delwriter);
         x->x_zerodel = (delwriter->x_sortno == ugen_getsortno() ?
             0 : delwriter->x_vecsize);
         x->x_cspace = &delwriter->x_cspace;

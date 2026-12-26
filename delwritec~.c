@@ -22,6 +22,7 @@ static void *sigdelwritec_new(t_symbol *s, t_floatarg msec)
     x->x_cspace.c_vec = getbytes(SHADYLIB_XTRASAMPS * sizeof(t_sample));
     x->x_sortno = 0;
     x->x_vecsize = 0;
+    x->x_sr = 0;
     x->x_f = 0.f;
     return (x);
 }
@@ -60,8 +61,8 @@ static void sigdelwritec_dsp(t_shadylib_sigdelwritec *x, t_signal **sp)
 {
     dsp_add(sigdelwritec_perform, 3, sp[0]->s_vec, &x->x_cspace, sp[0]->s_n);
     x->x_sortno = ugen_getsortno();
-    shadylib_sigdelwritec_checkvecsize(x, sp[0]->s_n);
-    shadylib_sigdelwritec_updatesr(x, sp[0]->s_sr);
+    shadylib_sigdelwritec_check(x, sp[0]->s_n, sp[0]->s_sr);
+    shadylib_sigdelwritec_update(x);
 }
 
 static void sigdelwritec_free(t_shadylib_sigdelwritec *x)

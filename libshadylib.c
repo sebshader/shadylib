@@ -1,4 +1,5 @@
 #include <math.h>
+#include <string.h>
 #define SHADYLIB_SHARED
 #include "shadylib.h"
 
@@ -189,37 +190,44 @@ INTERN void shadylib_ms2rxfade (t_shadylib_stage *stage) {
 /* needed for delay objects */
 t_class *shadylib_sigdelwritec_class;
 
-INTERN void shadylib_sigdelwritec_updatesr (t_shadylib_sigdelwritec *x, t_float sr) /* added by Mathieu Bouchard */
+/* sizing modified from pd source: the line has room for the delay time plus
+one block, plus the points needed for interpolation */
+INTERN void shadylib_sigdelwritec_update(t_shadylib_sigdelwritec *x) /* added by Mathieu Bouchard */
 {
-    int nsamps = x->x_deltime * sr * 0.001f;
+    int nsamps = x->x_deltime * x->x_sr * 0.001f;
     if (nsamps < 1) nsamps = 1;
     nsamps += ((- nsamps) & (SHADYLIB_SAMPBLK - 1));
-    nsamps += SHADYLIB_DEFDELVS;
+    nsamps += x->x_vecsize + SHADYLIB_INTERPSAMPS;
     if (x->x_cspace.c_n != nsamps) {
       x->x_cspace.c_vec = (t_sample *)resizebytes(x->x_cspace.c_vec,
         (x->x_cspace.c_n + SHADYLIB_XTRASAMPS) * sizeof(t_sample),
         (         nsamps + SHADYLIB_XTRASAMPS) * sizeof(t_sample));
+      memset(x->x_cspace.c_vec, 0,
+        (nsamps + SHADYLIB_XTRASAMPS) * sizeof(t_sample));
       x->x_cspace.c_n = nsamps;
       x->x_cspace.c_phase = SHADYLIB_XTRASAMPS;
     }
 }
 
-    /* routine to check that all delwrites/delreads/vds have same vecsize */
-INTERN void shadylib_sigdelwritec_checkvecsize(t_shadylib_sigdelwritec *x, int vecsize)
+    /* keep the largest block size and sample rate of the delwritec~ and its
+    readers, so that setting up one object never shrinks the line under another */
+INTERN void shadylib_sigdelwritec_check(t_shadylib_sigdelwritec *x, int vecsize,
+    t_float sr)
 {
+        /* the first object in the DSP chain starts over */
     if (x->x_rsortno != ugen_getsortno())
     {
         x->x_vecsize = vecsize;
+        x->x_sr = sr;
         x->x_rsortno = ugen_getsortno();
     }
-    /*
-        LATER this should really check sample rate and blocking, once that is
-        supported.  Probably we don't actually care about vecsize.
-        For now just suppress this check. */
-#if 0
-    else if (vecsize != x->x_vecsize)
-        pd_error(x, "delwritec/delreadc/vdhs vector size mismatch");
-#endif
+    else
+    {
+        if (vecsize > x->x_vecsize)
+            x->x_vecsize = vecsize;
+        if (sr > x->x_sr)
+            x->x_sr = sr;
+    }
 }
 
 INTERN void shadylib_checkalign(void) {

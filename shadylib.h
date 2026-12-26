@@ -126,15 +126,22 @@ typedef struct _shadylib_sigdelwritec
     int x_sortno;   /* DSP sort number at which this was last put on chain */
     int x_rsortno;  /* DSP sort # for first delread or write in chain */
     int x_vecsize;  /* vector size for delread~ to use */
+    t_float x_sr;   /* sample rate to size the delay line for */
     t_float x_f;
 } t_shadylib_sigdelwritec;
 
 /* ugen_getsortno in pd binary <= 0.51.3 at least */
 EXTERN int ugen_getsortno(void);
-INTERN void shadylib_sigdelwritec_checkvecsize(t_shadylib_sigdelwritec *x, int vecsize);
-INTERN void shadylib_sigdelwritec_updatesr (t_shadylib_sigdelwritec *x, t_float sr);
+/* every object using a delay line reports its block size and sample rate, and
+then sizes the line */
+INTERN void shadylib_sigdelwritec_check(t_shadylib_sigdelwritec *x, int vecsize,
+    t_float sr);
+INTERN void shadylib_sigdelwritec_update(t_shadylib_sigdelwritec *x);
 #define SHADYLIB_XTRASAMPS 4
 #define SHADYLIB_SAMPBLK 4
+/* room in a delay line past the longest delay, for the older points that vdhs~
+interpolates with */
+#define SHADYLIB_INTERPSAMPS 4
 #define SHADYLIB_DEFDELVS 64  /* LATER get this from canvas at DSP time */
 
 EXTERN t_class *sigdelwritec_class;

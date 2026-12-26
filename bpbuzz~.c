@@ -21,6 +21,9 @@ typedef struct _bpbuzz {
 static void bpbuzz_phase(t_bpbuzz *x, t_float f) {
     f *= .5f;
     x->phase = f - floorf(f);
+    /* finish any change of pulse width, so that the two phases agree */
+    x->x_oduty = x->x_duty;
+    x->dphase = x->d_conv = 0;
 }
 
 static void *bpbuzz_new(t_symbol* SHADYLIB_UNUSED(s), int argc, t_atom *argv) {
@@ -208,6 +211,10 @@ gotfinal2:
         res2 = freq*conv;
         phase += res2;
         dphase += res2*dconv;
+        /* a change of pulse width speeds up or slows down the second phase,
+        and can overshoot: keep the offset in the range of pulse widths, or it
+        can end up running backwards for good */
+        dphase = shadylib_clamp(dphase, 0.005 - oduty, 0.495 - oduty);
         res1 = phase + oduty + dphase;
         tabrd = res1*2.0;
         /* calculate phase offset for bp */
